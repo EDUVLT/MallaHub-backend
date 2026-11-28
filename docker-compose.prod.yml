@@ -1,4 +1,4 @@
-# Producción en el VPS. Va en /srv/mallahub/app junto a un archivo .env
+# Producción en el servidor de despliegue. Va en /srv/mallahub/app junto a un archivo .env
 # (copiado de .env.production.example). Ver infra/README.md.
 #
 # Tráfico: Internet → Cloudflare → cloudflared (tunnel) → Nginx del host (127.0.0.1:8091)

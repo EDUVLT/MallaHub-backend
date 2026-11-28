@@ -8,6 +8,24 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: mallahub
+          POSTGRES_USER: mallahub
+          POSTGRES_PASSWORD: mallahub
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U mallahub -d mallahub"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://mallahub:mallahub@localhost:5432/mallahub
+      BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+      BETTER_AUTH_URL: http://localhost:3000
+      CORS_ORIGINS: http://localhost:3000
+      LOG_LEVEL: warn
+      STORAGE_ROOT: ./storage-test
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -17,9 +35,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec prisma generate
-      - run: pnpm exec tsc --noEmit
+      - run: pnpm typecheck
       - run: pnpm lint
+      - name: Reglas de arquitectura (hexagonal / módulos)
+        run: pnpm arch
       - run: pnpm test
+      - run: pnpm exec prisma migrate deploy
       - run: pnpm test:e2e
       - run: pnpm build
 

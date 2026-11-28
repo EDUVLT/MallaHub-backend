@@ -1,0 +1,13 @@
+// Esquema de datos de MallaHub, dividido por módulo (un archivo .prisma por bounded context).
+// Este archivo solo define el generador y la conexión.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

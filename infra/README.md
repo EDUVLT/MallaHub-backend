@@ -1,4 +1,4 @@
-# Despliegue en el VPS
+# Despliegue en el servidor
 
 ```text
 Internet → Cloudflare → cloudflared (contenedor, red del host)
@@ -14,7 +14,7 @@ No se abren puertos en `ufw`: todo el tráfico público entra por el túnel.
 /srv/mallahub/
 ├── app/        # docker-compose.prod.yml, .env, infra/backup/backup.sh
 ├── storage/    # archivos subidos (montado en la API y leído por Nginx)
-└── backups/    # dumps locales (copiar fuera del VPS)
+└── backups/    # dumps locales (copiar fuera del servidor)
 ```
 
 ## Primera instalación
@@ -42,7 +42,13 @@ No se abren puertos en `ufw`: todo el tráfico público entra por el túnel.
    docker compose -f docker-compose.prod.yml up -d
    curl -s http://127.0.0.1:8091/api/health/ready
    ```
-7. **Backups**: `chmod +x backup.sh` y agrégalo al cron de root (ver la cabecera del script). Configurar la copia externa (R2/B2) antes del lanzamiento.
+7. **Primer administrador**: regístrate en el sitio, confirma el código que llega al correo y luego, en el servidor:
+   ```bash
+   docker compose -f docker-compose.prod.yml run --rm api \
+     node dist/modules/identity/presentation/cli/set-role.cli.js tu-correo@utec.edu.pe admin
+   ```
+   Para moderadores, el mismo comando con `moderator`.
+8. **Backups**: `chmod +x backup.sh` y agrégalo al cron de root (ver la cabecera del script). Configurar la copia externa (R2/B2) antes del lanzamiento.
 
 ## Actualizar
 
@@ -57,4 +63,4 @@ Para volver a una versión anterior, fija `API_TAG=<sha>` en `.env` y repite.
 
 ## Recursos
 
-`db` y `api` tienen un límite de 512 MB cada uno y `tunnel` de 128 MB. El VPS es compartido con otros proyectos; revisar `docker stats` después del lanzamiento.
+`db` y `api` tienen un límite de 512 MB cada uno y `tunnel` de 128 MB. El servidor es compartido con otros proyectos; revisar `docker stats` después del lanzamiento.

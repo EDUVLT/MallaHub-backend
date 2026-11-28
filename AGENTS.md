@@ -6,12 +6,48 @@ API de **MallaHub**, primer proyecto de EDUVLT. La propuesta completa está en e
 
 - NestJS 12 (ESM, adaptador Express) + Prisma 7 (`prisma-client`, adaptador `@prisma/adapter-pg`) + PostgreSQL 17.
 - El frontend (Next.js en Vercel) vive en otro repositorio y genera sus tipos desde el OpenAPI de esta API (`/api/docs-json`, solo fuera de producción).
-- Monolito modular: un módulo Nest por dominio (identidad, académico, recursos, moderación, planificador). La lógica de negocio no depende de controladores ni de Prisma directamente cuando se pueda evitar.
 - Todas las rutas cuelgan de `/api`. Salud: `/api/health/live` y `/api/health/ready`.
-- Variables de entorno validadas con Zod en `src/config/env.ts`; agregar ahí cualquier variable nueva.
-- Archivos: `@nestjs/storage` (disco `resources`). La base de datos guarda solo la clave, nunca el binario. Descargas con `X-Accel-Redirect: /_files/<clave>` (ver `infra/nginx`).
-- Correo: inyectar `MailSender` (`src/mail`). Hoy es `ConsoleMailSender`; el proveedor real está pendiente.
-- Despliegue: imagen en GHCR → VPS con `docker-compose.prod.yml`, detrás de Nginx y Cloudflare Tunnel. Ver `infra/README.md`.
+- Variables de entorno validadas con Zod en `src/shared/infrastructure/config/env.ts`; agregar ahí cualquier variable nueva.
+- Despliegue: imagen en GHCR → servidor de despliegue con `docker-compose.prod.yml`, detrás de Nginx y Cloudflare Tunnel. Ver `infra/README.md`.
+
+## Arquitectura: monolito modular, hexagonal + DDD
+
+**Obligatoria.** `pnpm arch` (dependency-cruiser, `.dependency-cruiser.cjs`) la verifica y CI falla si se rompe.
+
+```text
+src/
+├── modules/<contexto>/            # un bounded context: identity, academic, resources, moderation, planner
+│   ├── domain/                    # entidades, value objects, reglas, errores, puertos de repositorio
+│   ├── application/use-cases/     # casos de uso: clases planas que reciben puertos por constructor
+│   ├── infrastructure/            # adaptadores salientes (Prisma, Better Auth, servicios externos)
+│   ├── presentation/{http,cli}/   # adaptadores entrantes (controladores, comandos)
+│   ├── <contexto>-core.module.ts  # cableado puerto → adaptador y casos de uso (useFactory)
+│   ├── <contexto>.module.ts       # módulo Nest público: core + controladores
+│   └── index.ts                   # API pública del módulo
+└── shared/
+    ├── domain/                    # Entity, ValueObject, DomainError, IdGenerator
+    ├── application/ports/         # puertos transversales: MailSender, Clock
+    └── infrastructure/            # config, Prisma, correo, logs, salud, filtro de errores
+```
+
+Reglas:
+
+- `domain/` no importa nada fuera de su dominio y `shared/domain` (ni Nest, ni Prisma, ni zod).
+- `application/` depende solo de `domain/` y `shared/{domain,application}`. Los casos de uso **no** llevan `@Injectable`; se construyen con `useFactory` en `<contexto>-core.module.ts`.
+- `presentation/` llama casos de uso; no importa `infrastructure/`.
+- Un módulo usa otro solo a través de su `index.ts` (o eventos de dominio). `shared/` no conoce módulos.
+- Los errores de negocio extienden `DomainError` (con `kind`); `DomainErrorFilter` los traduce a HTTP.
+- Esquema de Prisma: un archivo por módulo en `prisma/schema/`. Los ids de entidades nuevas los da `IdGenerator`.
+- DDD táctico donde hay reglas reales (verificación, contribuciones, moderación, mallas con prerrequisitos); para lecturas simples basta caso de uso + repositorio.
+
+## Módulo identity (Fase 1)
+
+- Better Auth es un adaptador de infraestructura (`modules/identity/infrastructure/auth`). Rutas en `/api/auth/*`; registra un **guard global**: toda ruta exige sesión salvo `@AllowAnonymous()` (`Public` en `modules/identity/index.ts`).
+- Registro con correo y contraseña; la cuenta no puede iniciar sesión hasta confirmar el correo con un código de 6 dígitos (plugin `emailOTP`). Después, el inicio de sesión es solo correo + contraseña.
+- Al confirmar el correo, el hook de Better Auth llama al caso de uso `VerifyStudentFromEmail`: si el dominio está en `institutional_domain` (hoy `utec.edu.pe`), la cuenta queda como estudiante verificado.
+- Roles `user` / `moderator` / `admin` (plugin admin). Solo se asignan con `pnpm user:role <correo> <rol>`; el registro rechaza el campo `role`.
+- Si cambian los plugins de Better Auth: `pnpm auth:schema` genera una vista previa y se copian las diferencias a `prisma/schema/identity.prisma`.
+- Correo: puerto `MailSender`. SMTP si `SMTP_HOST` está definido (producción: Gmail `eduvolt.org@gmail.com` con contraseña de aplicación); si no, se escribe en el log.
 
 ## NestJS
 

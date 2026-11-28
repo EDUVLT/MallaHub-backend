@@ -4,11 +4,14 @@ import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
 export default defineConfig({
-  schema: "prisma/schema.prisma",
+  schema: "prisma/schema",
   migrations: {
     path: "prisma/migrations",
   },
   datasource: {
     url: process.env["DATABASE_URL"],
+    // Solo para `prisma migrate dev` cuando la base no permite crear una base temporal
+    // (p. ej. `prisma dev`, que expone el shadow en otro puerto).
+    shadowDatabaseUrl: process.env["SHADOW_DATABASE_URL"],
   },
 });

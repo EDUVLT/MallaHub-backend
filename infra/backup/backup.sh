@@ -21,5 +21,5 @@ find "$BACKUP_DIR" -type f -mtime +"$KEEP_DAYS" -delete
 
 echo "[$STAMP] backup OK"
 
-# PENDIENTE: copiar $BACKUP_DIR fuera del VPS (restic o rclone hacia Cloudflare R2 / Backblaze B2).
-# Un backup en el mismo disco no protege si se pierde el VPS.
+# PENDIENTE: copiar $BACKUP_DIR fuera del servidor (restic o rclone hacia Cloudflare R2 / Backblaze B2).
+# Un backup en el mismo disco no protege si se pierde el servidor.
