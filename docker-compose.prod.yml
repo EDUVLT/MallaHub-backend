@@ -1,0 +1,61 @@
+# Producción en el VPS. Va en /srv/mallahub/app junto a un archivo .env
+# (copiado de .env.production.example). Ver infra/README.md.
+#
+# Tráfico: Internet → Cloudflare → cloudflared (tunnel) → Nginx del host (127.0.0.1:8091)
+#          → api (127.0.0.1:3200) → db (red interna, sin puertos publicados).
+name: mallahub
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    mem_limit: 512m
+    networks: [internal]
+
+  api:
+    image: ghcr.io/eduvlt/mallahub-backend:${API_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      STORAGE_ROOT: /data/storage
+      TRUST_PROXY_HOPS: 1
+    volumes:
+      # Nginx del host lee esta misma ruta para servir descargas con X-Accel-Redirect.
+      - /srv/mallahub/storage:/data/storage
+    ports:
+      - "127.0.0.1:3200:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 512m
+    networks: [internal]
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.9.3
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    # Red del host para alcanzar Nginx en 127.0.0.1:8091.
+    network_mode: host
+    mem_limit: 128m
+
+volumes:
+  db-data:
+
+networks:
+  internal:

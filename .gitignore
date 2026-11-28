@@ -1,0 +1,33 @@
+# Dependencias y compilados
+node_modules
+dist
+coverage
+*.tsbuildinfo
+
+# Cliente de Prisma generado
+/src/generated/prisma
+
+# Archivos subidos en desarrollo y tests
+/storage
+/storage-test
+
+# Variables de entorno (solo se versionan las plantillas)
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.idea
+.vscode/*
+!.vscode/extensions.json
+
+# Logs
+*.log
+
+# Skills de agentes (se reinstalan con `npx @nestjs/skills add --agent all`; ver skills-lock.json)
+.agents/
+.claude/skills/
+.windsurf/
