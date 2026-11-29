@@ -47,7 +47,8 @@ services:
   tunnel:
     image: cloudflare/cloudflared:2026.9.3
     restart: unless-stopped
-    command: tunnel --no-autoupdate run
+    # --url: destino del tráfico (válido para túneles creados con la CLI o en el panel).
+    command: tunnel --no-autoupdate --url http://127.0.0.1:8091 run
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
     # Red del host para alcanzar Nginx en 127.0.0.1:8091.
