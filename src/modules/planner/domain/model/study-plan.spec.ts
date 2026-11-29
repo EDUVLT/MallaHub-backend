@@ -2,28 +2,46 @@ import {
   InvalidPlanError,
   PlanConflictError,
 } from '../errors/planner.errors.js';
-import { StudyPlan } from './study-plan.js';
+import { type PlanEntry, StudyPlan } from './study-plan.js';
 
 const now = new Date('2026-12-01T10:00:00Z');
 const validEntryIds = new Set(['a', 'b', 'c']);
 const fresh = () =>
   StudyPlan.create({ id: 'p1', userId: 'u1', curriculumId: 'm1', now });
+const entry = (
+  entryId: string,
+  status: PlanEntry['status'],
+  period: string | null = null,
+  enrollment = 1,
+): PlanEntry => ({ entryId, status, period, enrollment });
 
 describe('StudyPlan', () => {
   it('guarda solo lo que no es el valor por defecto y sube la revisión', () => {
     const plan = fresh();
     plan.replace(
       [
-        { entryId: 'a', status: 'completed', period: ' 2025-2 ' },
-        { entryId: 'b', status: 'pending', period: '' },
-        { entryId: 'c', status: 'pending', period: '2026-1' },
+        entry('a', 'completed', ' 2025-2 '),
+        entry('b', 'pending', ''),
+        entry('c', 'pending', '2026-1'),
       ],
       { baseRevision: 0, validEntryIds, now },
     );
     expect(plan.revision).toBe(1);
     expect(plan.snapshot().entries).toEqual([
-      { entryId: 'a', status: 'completed', period: '2025-2' },
-      { entryId: 'c', status: 'pending', period: '2026-1' },
+      entry('a', 'completed', '2025-2'),
+      entry('c', 'pending', '2026-1'),
+    ]);
+  });
+
+  it('registra desaprobados y bicas/tricas', () => {
+    const plan = fresh();
+    plan.replace(
+      [entry('a', 'failed', '2025-1', 1), entry('b', 'completed', '2026-0', 3)],
+      { baseRevision: 0, validEntryIds, now },
+    );
+    expect(plan.snapshot().entries).toEqual([
+      entry('a', 'failed', '2025-1', 1),
+      entry('b', 'completed', '2026-0', 3),
     ]);
   });
 
@@ -35,28 +53,24 @@ describe('StudyPlan', () => {
     ).toThrow(PlanConflictError);
   });
 
-  it('rechaza cursos ajenos a la malla, repetidos o períodos largos', () => {
+  it('rechaza cursos ajenos, repetidos, períodos sin etapa válida o matrículas imposibles', () => {
     const opts = { baseRevision: 0, validEntryIds, now };
+    expect(() => fresh().replace([entry('x', 'completed')], opts)).toThrow(
+      InvalidPlanError,
+    );
     expect(() =>
       fresh().replace(
-        [{ entryId: 'x', status: 'completed', period: null }],
-        opts,
-      ),
-    ).toThrow(InvalidPlanError);
-    expect(() =>
-      fresh().replace(
-        [
-          { entryId: 'a', status: 'completed', period: null },
-          { entryId: 'a', status: 'in_progress', period: null },
-        ],
+        [entry('a', 'completed'), entry('a', 'in_progress')],
         opts,
       ),
     ).toThrow(/repite/);
+    for (const period of ['Verano', '2026-3', '2026 - 1', '26-1']) {
+      expect(() =>
+        fresh().replace([entry('a', 'completed', period)], opts),
+      ).toThrow(/año y etapa/);
+    }
     expect(() =>
-      fresh().replace(
-        [{ entryId: 'a', status: 'completed', period: 'x'.repeat(21) }],
-        opts,
-      ),
-    ).toThrow(/20 caracteres/);
+      fresh().replace([entry('a', 'completed', null, 0)], opts),
+    ).toThrow(/matriculado/);
   });
 });

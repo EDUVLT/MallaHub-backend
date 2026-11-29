@@ -19,14 +19,16 @@ model StudyPlan {
 
 /// Estado de un curso en el plan. Los pendientes sin período no se guardan.
 model StudyPlanEntry {
-  planId  String
-  plan    StudyPlan        @relation(fields: [planId], references: [id], onDelete: Cascade)
-  entryId String
-  entry   CurriculumCourse @relation(fields: [entryId], references: [id], onDelete: Cascade)
-  /// pending | in_progress | completed
-  status  String
-  /// "2026-1", "Verano"…
-  period  String?
+  planId     String
+  plan       StudyPlan        @relation(fields: [planId], references: [id], onDelete: Cascade)
+  entryId    String
+  entry      CurriculumCourse @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  /// pending | in_progress | completed | failed
+  status     String
+  /// "AAAA-E": 0 verano, 1 ciclo 1, 2 ciclo 2
+  period     String?
+  /// Veces matriculado: 1, 2 (bica), 3 (trica)…
+  enrollment Int              @default(1)
 
   @@id([planId, entryId])
   @@index([entryId])

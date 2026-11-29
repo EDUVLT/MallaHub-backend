@@ -3,18 +3,34 @@ import {
   PlanConflictError,
 } from '../errors/planner.errors.js';
 
-/** Estado de un curso en el plan. «Pendiente» es el valor por defecto. */
-export const PLAN_STATUSES = ['pending', 'in_progress', 'completed'] as const;
+/**
+ * Estado de un curso en el plan. «Pendiente» es el valor por defecto; «desaprobado» es un
+ * curso cuya última matrícula no se aprobó (la siguiente será bica o trica).
+ */
+export const PLAN_STATUSES = [
+  'pending',
+  'in_progress',
+  'completed',
+  'failed',
+] as const;
 export type PlanStatus = (typeof PLAN_STATUSES)[number];
 
-/** Período en que el estudiante ubica el curso: texto libre corto ("2026-1", "Verano"). */
-export const PERIOD_MAX = 20;
+/**
+ * Período académico "AAAA-E": la etapa es 0 (verano), 1 (ciclo 1) o 2 (ciclo 2), como en
+ * el historial de UTEC ("2026 - 1").
+ */
+export const PERIOD_PATTERN = /^(19|20)\d{2}-[0-2]$/;
+
+/** Veces que se matriculó en el curso: 1 = primera, 2 = bica, 3 = trica… */
+export const ENROLLMENT_MAX = 9;
 
 export interface PlanEntry {
   /** Id de la entrada de la malla (curso o espacio de electivo). */
   entryId: string;
   status: PlanStatus;
+  /** Período de la última matrícula (o en que se planea llevar). */
   period: string | null;
+  enrollment: number;
 }
 
 export interface StudyPlanProps {
@@ -90,14 +106,28 @@ export class StudyPlan {
         throw new InvalidPlanError('Estado de curso no válido');
       }
       const period = e.period?.trim() || null;
-      if (period && period.length > PERIOD_MAX) {
+      if (period && !PERIOD_PATTERN.test(period)) {
         throw new InvalidPlanError(
-          `El período admite máximo ${PERIOD_MAX} caracteres`,
+          'El período debe ser año y etapa: 2026-0 (verano), 2026-1 o 2026-2',
+        );
+      }
+      if (
+        !Number.isInteger(e.enrollment) ||
+        e.enrollment < 1 ||
+        e.enrollment > ENROLLMENT_MAX
+      ) {
+        throw new InvalidPlanError(
+          `Las veces matriculado van de 1 a ${ENROLLMENT_MAX}`,
         );
       }
       // Un curso pendiente sin período es el valor por defecto: no se guarda.
       if (e.status === 'pending' && !period) continue;
-      next.push({ entryId: e.entryId, status: e.status, period });
+      next.push({
+        entryId: e.entryId,
+        status: e.status,
+        period,
+        enrollment: e.enrollment,
+      });
     }
     this.props = {
       ...this.props,

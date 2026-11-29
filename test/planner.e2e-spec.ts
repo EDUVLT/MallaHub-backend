@@ -177,6 +177,40 @@ describe('Planner (e2e)', () => {
     expect(draft.status).toBe(404);
   });
 
+  it('registra bicas, desaprobados y períodos con etapa', async () => {
+    const res = await as('ana')
+      .put(url())
+      .send({
+        baseRevision: 2,
+        entries: [
+          entry(0, 'completed', '2025-1'),
+          { ...entry(1, 'completed', '2026-0'), enrollment: 2 },
+          { ...entry(2, 'failed', '2026-1'), enrollment: 1 },
+        ],
+      })
+      .expect(200);
+    expect(res.body.entries).toEqual(
+      expect.arrayContaining([
+        {
+          entryId: entries[1].id,
+          status: 'completed',
+          period: '2026-0',
+          enrollment: 2,
+        },
+        {
+          entryId: entries[2].id,
+          status: 'failed',
+          period: '2026-1',
+          enrollment: 1,
+        },
+      ]),
+    );
+    const badPeriod = await as('ana')
+      .put(url())
+      .send({ baseRevision: 3, entries: [entry(0, 'completed', 'Verano')] });
+    expect(badPeriod.status).toBe(400);
+  });
+
   it('cada cuenta ve solo su plan; el perfil lo resume', async () => {
     await as('beto').get(url()).expect(404);
     const list = await as('ana').get('/api/planner/plans').expect(200);
@@ -189,6 +223,7 @@ describe('Planner (e2e)', () => {
         ),
         completed: 2,
         inProgress: 0,
+        failed: 1,
         total: 3,
       }),
     ]);
@@ -201,7 +236,7 @@ describe('Planner (e2e)', () => {
     // Un dispositivo que aún creía estar sincronizado se entera.
     const late = await as('ana')
       .put(url())
-      .send({ baseRevision: 2, entries: [] });
+      .send({ baseRevision: 3, entries: [] });
     expect(late.status).toBe(404);
   });
 });

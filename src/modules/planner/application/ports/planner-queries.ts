@@ -8,6 +8,7 @@ export interface MyPlanSummary {
   updatedAt: string;
   completed: number;
   inProgress: number;
+  failed: number;
   /** Cursos de la malla. */
   total: number;
 }

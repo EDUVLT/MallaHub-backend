@@ -100,7 +100,7 @@ Unit tests sit beside the code as `*.spec.ts` and e2e tests are in `test/` (`pnp
 
 ## Módulo planner (Fase 5)
 
-- `StudyPlan` (una por usuario y malla publicada): estado de cada entrada (`pending` | `in_progress` | `completed`) y período opcional ("2026-1"). Los pendientes sin período no se guardan.
+- `StudyPlan` (una por usuario y malla publicada): estado de cada entrada (`pending` | `in_progress` | `completed` | `failed`), período opcional `AAAA-E` (E: 0 verano, 1 ciclo 1, 2 ciclo 2; `PERIOD_PATTERN`) y veces matriculado (`enrollment`, 1–9: 2 = bica, 3 = trica). Los pendientes sin período no se guardan.
 - **Solo existe si el estudiante activó la sincronización** en el frontend; sin ella, el plan vive en su navegador y la API no sabe nada. `DELETE` lo borra (dejar de sincronizar). Se borra en cascada con la cuenta o la malla.
 - `PUT /api/planner/plans/:curriculumId` reemplaza el plan completo con bloqueo optimista: `baseRevision: null` = activar (409 si ya existía, desde otro dispositivo); con número, 409 si cambió en otro dispositivo. El cliente decide qué versión conservar; el servidor nunca mezcla.
 - Valida contra la malla vía `AcademicQueries` (solo publicadas; entradas de esa malla).

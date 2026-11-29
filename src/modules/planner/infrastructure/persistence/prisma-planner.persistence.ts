@@ -27,6 +27,7 @@ export class PrismaStudyPlanRepository implements StudyPlanRepository {
         entryId: e.entryId,
         status: e.status as PlanStatus,
         period: e.period,
+        enrollment: e.enrollment,
       })),
     });
   }
@@ -113,6 +114,7 @@ export class PrismaPlannerQueries implements PlannerQueries {
         updatedAt: r.updatedAt.toISOString(),
         completed: r.entries.filter((e) => e.status === 'completed').length,
         inProgress: r.entries.filter((e) => e.status === 'in_progress').length,
+        failed: r.entries.filter((e) => e.status === 'failed').length,
         total: c._count.entries,
       };
     });
