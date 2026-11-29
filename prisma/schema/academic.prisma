@@ -72,6 +72,7 @@ model Course {
   description  String?
   createdAt    DateTime           @default(now())
   entries      CurriculumCourse[]
+  resources    Resource[]
 
   @@unique([universityId, code])
   @@index([universityId, name])

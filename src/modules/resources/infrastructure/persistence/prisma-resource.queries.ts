@@ -1,0 +1,161 @@
+import type { Prisma } from '../../../../generated/prisma/client.js';
+import type { PrismaService } from '../../../../shared/infrastructure/prisma/prisma.service.js';
+import type {
+  MyResource,
+  ResourceFilters,
+  ResourceQueries,
+  ResourceSummary,
+  ReviewItem,
+} from '../../application/ports/resource-queries.js';
+import type {
+  Authorship,
+  License,
+  ResourceKind,
+  ResourceStatus,
+} from '../../domain/model/resource.js';
+
+const SUMMARY_SELECT = {
+  id: true,
+  kind: true,
+  title: true,
+  description: true,
+  period: true,
+  language: true,
+  authorName: true,
+  authorship: true,
+  license: true,
+  source: true,
+  instructorName: true,
+  url: true,
+  fileName: true,
+  fileType: true,
+  fileSize: true,
+  createdAt: true,
+  uploader: { select: { name: true, username: true } },
+} satisfies Prisma.ResourceSelect;
+
+type SummaryRow = Prisma.ResourceGetPayload<{ select: typeof SUMMARY_SELECT }>;
+
+const COURSE_SELECT = {
+  select: {
+    id: true,
+    code: true,
+    name: true,
+    university: { select: { shortName: true, name: true } },
+  },
+} as const;
+
+function summary(row: SummaryRow): ResourceSummary {
+  return {
+    id: row.id,
+    kind: row.kind as ResourceKind,
+    title: row.title,
+    description: row.description,
+    period: row.period,
+    language: row.language,
+    authorName: row.authorName,
+    authorship: row.authorship as Authorship,
+    license: row.license as License | null,
+    source: row.source,
+    instructorName: row.instructorName,
+    url: row.url,
+    file:
+      row.fileName && row.fileType && row.fileSize != null
+        ? { name: row.fileName, contentType: row.fileType, size: row.fileSize }
+        : null,
+    uploadedBy: row.uploader
+      ? row.uploader.username
+        ? `@${row.uploader.username}`
+        : row.uploader.name
+      : 'Cuenta eliminada',
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export class PrismaResourceQueries implements ResourceQueries {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async listForCourse(
+    courseId: string,
+    filters: ResourceFilters,
+  ): Promise<ResourceSummary[]> {
+    const rows = await this.prisma.resource.findMany({
+      where: {
+        courseId,
+        status: 'approved',
+        ...(filters.kind && { kind: filters.kind }),
+        ...(filters.period && { period: filters.period }),
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+      select: SUMMARY_SELECT,
+    });
+    return rows.map(summary);
+  }
+
+  async listMine(userId: string): Promise<MyResource[]> {
+    const rows = await this.prisma.resource.findMany({
+      // Las subidas que nunca terminaron no le sirven al usuario.
+      where: { uploaderId: userId, status: { not: 'uploading' } },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+      select: {
+        ...SUMMARY_SELECT,
+        status: true,
+        reviewNote: true,
+        course: COURSE_SELECT,
+      },
+    });
+    return rows.map((row) => ({
+      ...summary(row),
+      status: row.status as ResourceStatus,
+      reviewNote: row.reviewNote,
+      course: {
+        id: row.course.id,
+        code: row.course.code,
+        name: row.course.name,
+      },
+    }));
+  }
+
+  async listPending(): Promise<ReviewItem[]> {
+    const rows = await this.prisma.resource.findMany({
+      where: { status: 'pending' },
+      orderBy: { createdAt: 'asc' },
+      take: 100,
+      select: {
+        ...SUMMARY_SELECT,
+        permissionEvidence: true,
+        course: COURSE_SELECT,
+        uploader: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            studentVerification: { select: { id: true } },
+          },
+        },
+      },
+    });
+    return rows.map((row) => ({
+      ...summary(row),
+      permissionEvidence: row.permissionEvidence,
+      course: {
+        id: row.course.id,
+        code: row.course.code,
+        name: row.course.name,
+        university:
+          row.course.university.shortName ?? row.course.university.name,
+      },
+      uploader: row.uploader
+        ? {
+            id: row.uploader.id,
+            name: row.uploader.username
+              ? `@${row.uploader.username}`
+              : row.uploader.name,
+            isVerifiedStudent: row.uploader.studentVerification !== null,
+          }
+        : { id: '', name: 'Cuenta eliminada', isVerifiedStudent: false },
+    }));
+  }
+}

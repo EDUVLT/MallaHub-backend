@@ -20,6 +20,7 @@ model User {
   sessions            Session[]
   accounts            Account[]
   studentVerification StudentVerification?
+  uploadedResources   Resource[]           @relation("uploadedResources")
 
   @@unique([email])
   @@map("user")

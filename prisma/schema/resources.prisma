@@ -1,0 +1,42 @@
+/// Recurso académico asociado a un curso (módulo resources).
+model Resource {
+  id                 String    @id
+  courseId           String
+  course             Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// Si la cuenta se elimina, el recurso queda sin autor registrado.
+  uploaderId         String?
+  uploader           User?     @relation("uploadedResources", fields: [uploaderId], references: [id], onDelete: SetNull)
+  /// syllabus | notes | slides | exercises | exam | project | bibliography | link
+  kind               String
+  title              String
+  description        String?
+  /// Período académico: 2025-1
+  period             String?
+  language           String?
+  authorName         String?
+  /// own | third_party | institution | instructor | external
+  authorship         String
+  license            String?
+  source             String?
+  instructorName     String?
+  /// Cómo consta el permiso del docente. Solo lo ven moderadores.
+  permissionEvidence String?
+  url                String?
+  /// Clave en el almacenamiento (nunca se expone; la descarga usa un enlace firmado).
+  fileKey            String?   @unique
+  fileName           String?
+  fileType           String?
+  fileSize           Int?
+  /// uploading | pending | approved | rejected
+  status             String
+  reviewerId         String?
+  reviewedAt         DateTime?
+  reviewNote         String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([courseId, status, createdAt])
+  @@index([uploaderId])
+  @@index([status, createdAt])
+  @@map("resource")
+}

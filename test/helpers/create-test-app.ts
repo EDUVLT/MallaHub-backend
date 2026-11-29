@@ -1,4 +1,9 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import {
+  InMemoryDisk,
+  STORAGE_MODULE_OPTIONS,
+  type StorageModuleOptions,
+} from '@nestjs/storage';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module.js';
 import {
@@ -29,12 +34,30 @@ export class CapturingMailSender extends MailSender {
   }
 }
 
-/** La app completa (AppModule) con la misma configuración HTTP que producción. */
+/** Base de los enlaces firmados en los tests (solo importa la ruta). */
+export const TEST_FILES_URL = 'http://localhost:4000/api/files';
+
+/**
+ * La app completa (AppModule) con la misma configuración HTTP que producción. Los archivos
+ * van a un disco en memoria: los tests no tocan el sistema de archivos.
+ */
 export async function createTestApp() {
   const mail = new CapturingMailSender();
+  const disk = new InMemoryDisk({
+    signedUrls: {
+      baseUrl: TEST_FILES_URL,
+      keys: ['clave-de-prueba-para-firmar-enlaces-0123456789'],
+    },
+  });
+  const storage: StorageModuleOptions = {
+    default: 'resources',
+    disks: { resources: disk },
+  };
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(MailSender)
     .useValue(mail)
+    .overrideProvider(STORAGE_MODULE_OPTIONS)
+    .useValue(storage)
     .compile();
 
   const app = moduleRef.createNestApplication<NestExpressApplication>({
@@ -43,5 +66,5 @@ export async function createTestApp() {
   });
   configureHttpApp(app);
   await app.init();
-  return { app, mail };
+  return { app, mail, disk };
 }

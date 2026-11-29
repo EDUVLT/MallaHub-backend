@@ -46,7 +46,17 @@ export const envSchema = z.object({
   /** Carpeta donde se guardan los archivos subidos (fuera del directorio público). */
   STORAGE_ROOT: z.string().min(1).default('./storage'),
   /** Tamaño máximo de una subida, en MB. Cloudflare (plan gratuito) corta a los 100 MB. */
-  UPLOAD_MAX_MB: z.coerce.number().int().positive().max(95).default(25),
+  UPLOAD_MAX_MB: z.coerce.number().int().positive().max(95).default(20),
+  /**
+   * URL pública con la que el navegador llega a /api/files de esta API, sin pasar por el
+   * frontend (Vercel recorta los cuerpos grandes). Ej.: https://mallahub-api.yiu.lat/api/files
+   */
+  FILES_PUBLIC_URL: z.url().default('http://localhost:4000/api/files'),
+  /**
+   * Clave para firmar los enlaces de subida y descarga (mín. 32 caracteres). Si falta, se
+   * deriva de BETTER_AUTH_SECRET. Rotarla invalida los enlaces vigentes (duran minutos).
+   */
+  FILES_SIGNING_KEY: z.string().min(32).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -70,3 +70,20 @@ Unit tests sit beside the code as `*.spec.ts` and e2e tests are in `test/` (`pnp
 - Requisitos de una entrada = sus prerrequisitos (todos, Y lógico) **y**, opcionalmente, `minCredits`: créditos aprobados mínimos para llevarlo.
 - Lecturas por `AcademicQueries` (CQRS ligero, sin pasar por agregados). Público: `/api/academic/*`, solo mallas `published`. Gestión: `/api/admin/academic/*`, `@Roles(['admin'])`, incluye borradores.
 - Importar una malla: `pnpm academic:import <archivo.json>` (formato `CurriculumImport`, ejemplos en `data/curricula/`). Crea universidad y carrera si no existen, reutiliza cursos por código o nombre y deja la malla en borrador salvo `publish: true`. No se guardan notas ni datos personales.
+
+## Módulo resources (Fase 3)
+
+- `Resource` (`domain/model/resource.ts`) es el agregado: un recurso pertenece a un curso. Tipos: sílabo, apuntes, diapositivas, ejercicios, examen, proyecto, bibliografía y enlace.
+- Licencia obligatoria, decidida por la procedencia (`authorship`):
+  - `own` / `third_party`: licencia abierta (Creative Commons o CC0); de terceros exige autor y fuente.
+  - `institution`: solo sílabos, con fuente → `institutional`.
+  - `instructor`: material de clase del docente (p. ej. una PPT de Canvas). Exige su nombre y cómo consta su permiso (`permissionEvidence`, solo lo ve moderación) → `instructor-permission`.
+  - `external`: enlaces, sin archivo.
+- Quién aporta: estudiantes verificados, moderadores y admins. Todo queda `pending` hasta que moderación lo aprueba o rechaza (con motivo). Quien es estudiante verificado **y** admin se autoaprueba.
+- Archivos: PDF, PNG, JPG, WebP, DOCX, PPTX, XLSX y ZIP, hasta `UPLOAD_MAX_MB` (20). Los bytes **no pasan por el frontend** (Vercel recorta los cuerpos):
+  1. `POST /api/resources` crea el recurso en estado `uploading` y devuelve un enlace firmado de subida (15 min).
+  2. El navegador hace `PUT` directo a `FILES_PUBLIC_URL` (`/api/files`).
+  3. `POST /api/resources/:id/complete`: el servidor comprueba tamaño y firma de bytes; si no coinciden borra archivo y recurso.
+- Descarga: `GET /api/resources/:id/download` redirige (302) a un enlace firmado de 5 min. Lo no aprobado solo lo ven quien lo subió y moderación; para los demás es 404.
+- Almacenamiento: `@nestjs/storage` (`LocalDisk` en `STORAGE_ROOT/resources`); firma con `FILES_SIGNING_KEY` (o derivada de `BETTER_AUTH_SECRET`). Los tests e2e usan `InMemoryDisk`.
+- Moderación básica: `/api/moderation/resources` (`@Roles(['moderator','admin'])`). La Fase 4 añade reportes e historial.
