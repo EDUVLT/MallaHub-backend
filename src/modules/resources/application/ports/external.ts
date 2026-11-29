@@ -36,4 +36,6 @@ export abstract class FileStore {
     options: { filename: string; inline: boolean },
   ): Promise<string>;
   abstract delete(key: string): Promise<void>;
+  /** Claves de los archivos guardados antes de `before` (para la limpieza). */
+  abstract keysStoredBefore(before: Date): AsyncIterable<string>;
 }

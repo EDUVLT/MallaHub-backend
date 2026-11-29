@@ -48,6 +48,21 @@ export interface ReviewItem extends ResourceSummary {
   uploader: { id: string; name: string; isVerifiedStudent: boolean };
 }
 
+/** Un recurso como objetivo de un reporte o de una decisión. */
+export interface ResourceRef {
+  id: string;
+  title: string;
+  status: ResourceStatus;
+  course: { id: string; name: string };
+}
+
+export interface ReviewStats {
+  pending: number;
+  /** Horas promedio desde que se envió hasta que se aprobó o rechazó (null si no hay datos). */
+  avgReviewHours: number | null;
+  reviewed: number;
+}
+
 export interface ResourceFilters {
   kind?: ResourceKind;
   period?: string;
@@ -62,4 +77,15 @@ export abstract class ResourceQueries {
   abstract listMine(userId: string): Promise<MyResource[]>;
   /** Cola de revisión: pendientes, los más antiguos primero. */
   abstract listPending(): Promise<ReviewItem[]>;
+  /** Datos mínimos de un recurso (cualquier estado), o null si no existe. */
+  abstract findRef(id: string): Promise<ResourceRef | null>;
+  /** Pendientes y tiempo de revisión de lo revisado desde `since`. */
+  abstract reviewStats(since: Date): Promise<ReviewStats>;
+  /** Subidas que nunca se confirmaron, creadas antes de `before`. */
+  abstract abandonedUploads(
+    before: Date,
+    limit: number,
+  ): Promise<{ id: string; fileKey: string | null }[]>;
+  /** De estas claves de archivo, las que pertenecen a algún recurso. */
+  abstract knownFileKeys(keys: string[]): Promise<Set<string>>;
 }

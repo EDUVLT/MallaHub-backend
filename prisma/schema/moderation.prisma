@@ -1,0 +1,52 @@
+/// Reporte de un recurso o de información académica incorrecta (módulo moderation).
+model Report {
+  id             String    @id
+  /// resource | course | curriculum (sin FK: el objetivo puede ser de varios tipos)
+  targetType     String
+  targetId       String
+  /// Instantánea de lo reportado: nombre y ruta en la web.
+  targetLabel    String
+  targetPath     String
+  /// copyright | personal_data | wrong_info | broken_file | inappropriate | other
+  reason         String
+  details        String
+  /// null si se reportó sin cuenta.
+  reporterId     String?
+  reporter       User?     @relation("reports", fields: [reporterId], references: [id], onDelete: SetNull)
+  /// Solo reportes sin cuenta. Lo ve solo moderación.
+  contactEmail   String?
+  /// open | resolved
+  status         String
+  /// withdrawn | corrected | dismissed
+  outcome        String?
+  resolverId     String?
+  resolvedAt     DateTime?
+  resolutionNote String?
+  createdAt      DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId, status])
+  @@index([reporterId])
+  @@map("report")
+}
+
+/// Historial de moderación: solo se agregan entradas.
+model ModerationEntry {
+  id          String   @id
+  /// Orden de inserción: desempata decisiones con la misma marca de tiempo.
+  seq         Int      @unique @default(autoincrement())
+  /// Si la cuenta se elimina, la entrada se conserva sin autor.
+  actorId     String?
+  actor       User?    @relation("moderationEntries", fields: [actorId], references: [id], onDelete: SetNull)
+  /// resource.approved | resource.rejected | resource.withdrawn | resource.restored | report.resolved
+  action      String
+  targetType  String
+  targetId    String
+  targetLabel String
+  note        String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt, seq])
+  @@index([targetId, createdAt, seq])
+  @@map("moderation_entry")
+}

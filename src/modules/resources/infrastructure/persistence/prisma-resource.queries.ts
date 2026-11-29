@@ -2,6 +2,8 @@ import type { Prisma } from '../../../../generated/prisma/client.js';
 import type { PrismaService } from '../../../../shared/infrastructure/prisma/prisma.service.js';
 import type {
   MyResource,
+  ResourceRef,
+  ReviewStats,
   ResourceFilters,
   ResourceQueries,
   ResourceSummary,
@@ -116,6 +118,66 @@ export class PrismaResourceQueries implements ResourceQueries {
         name: row.course.name,
       },
     }));
+  }
+
+  async findRef(id: string): Promise<ResourceRef | null> {
+    const row = await this.prisma.resource.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        course: { select: { id: true, name: true } },
+      },
+    });
+    return row ? { ...row, status: row.status as ResourceStatus } : null;
+  }
+
+  async reviewStats(since: Date): Promise<ReviewStats> {
+    const [pending, reviewed] = await Promise.all([
+      this.prisma.resource.count({ where: { status: 'pending' } }),
+      this.prisma.resource.findMany({
+        where: {
+          status: { in: ['approved', 'rejected'] },
+          reviewedAt: { gte: since },
+        },
+        select: { createdAt: true, reviewedAt: true },
+        take: 5000,
+      }),
+    ]);
+    const hours = reviewed.flatMap((r) =>
+      r.reviewedAt
+        ? [(r.reviewedAt.getTime() - r.createdAt.getTime()) / 3_600_000]
+        : [],
+    );
+    return {
+      pending,
+      reviewed: hours.length,
+      avgReviewHours: hours.length
+        ? hours.reduce((a, b) => a + b, 0) / hours.length
+        : null,
+    };
+  }
+
+  async abandonedUploads(
+    before: Date,
+    limit: number,
+  ): Promise<{ id: string; fileKey: string | null }[]> {
+    return this.prisma.resource.findMany({
+      where: { status: 'uploading', createdAt: { lt: before } },
+      orderBy: { createdAt: 'asc' },
+      take: limit,
+      select: { id: true, fileKey: true },
+    });
+  }
+
+  async knownFileKeys(keys: string[]): Promise<Set<string>> {
+    if (keys.length === 0) return new Set();
+    const rows = await this.prisma.resource.findMany({
+      where: { fileKey: { in: keys } },
+      select: { fileKey: true },
+    });
+    return new Set(rows.flatMap((r) => (r.fileKey ? [r.fileKey] : [])));
   }
 
   async listPending(): Promise<ReviewItem[]> {

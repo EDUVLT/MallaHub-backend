@@ -57,6 +57,8 @@ export const RESOURCE_STATUSES = [
   'pending',
   'approved',
   'rejected',
+  /** Retirado por moderación (p. ej. tras un reporte de derechos de autor). */
+  'withdrawn',
 ] as const;
 export type ResourceStatus = (typeof RESOURCE_STATUSES)[number];
 
@@ -308,6 +310,32 @@ export class Resource extends Entity<ResourceProps> {
   }
 
   /** Público: aprobado. Antes, solo quien lo subió y quien modera. */
+  /**
+   * Retirar: deja de estar disponible (reporte de derechos, datos personales...). El
+   * archivo se conserva por si se restaura.
+   */
+  withdraw(moderatorId: string, note: string, now: Date): void {
+    if (this.props.status !== 'approved' && this.props.status !== 'pending') {
+      throw new InvalidResourceStateError(
+        'Solo se retira un recurso publicado o en revisión',
+      );
+    }
+    const reason = text(note, 'Motivo del retiro', 1000, 5);
+    this.props.status = 'withdrawn';
+    this.props.review = { reviewerId: moderatorId, at: now, note: reason };
+  }
+
+  /** Deshacer un retiro: vuelve a estar publicado. */
+  restore(moderatorId: string, now: Date): void {
+    if (this.props.status !== 'withdrawn') {
+      throw new InvalidResourceStateError(
+        'Solo se restaura un recurso retirado',
+      );
+    }
+    this.props.status = 'approved';
+    this.props.review = { reviewerId: moderatorId, at: now, note: null };
+  }
+
   isVisibleTo(viewer: { id: string; canModerate: boolean } | null): boolean {
     if (this.props.status === 'approved') return true;
     if (!viewer) return false;

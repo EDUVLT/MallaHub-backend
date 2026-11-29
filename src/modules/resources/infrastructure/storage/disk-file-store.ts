@@ -60,4 +60,10 @@ export class DiskFileStore implements FileStore {
   delete(key: string): Promise<void> {
     return this.disk.delete(key);
   }
+
+  async *keysStoredBefore(before: Date): AsyncIterable<string> {
+    for await (const entry of this.disk.listAll()) {
+      if (entry.lastModified < before) yield entry.key;
+    }
+  }
 }

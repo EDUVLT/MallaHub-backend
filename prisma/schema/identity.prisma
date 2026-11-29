@@ -21,6 +21,8 @@ model User {
   accounts            Account[]
   studentVerification StudentVerification?
   uploadedResources   Resource[]           @relation("uploadedResources")
+  reports             Report[]             @relation("reports")
+  moderationEntries   ModerationEntry[]    @relation("moderationEntries")
 
   @@unique([email])
   @@map("user")

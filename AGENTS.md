@@ -86,4 +86,14 @@ Unit tests sit beside the code as `*.spec.ts` and e2e tests are in `test/` (`pnp
   3. `POST /api/resources/:id/complete`: el servidor comprueba tamaño y firma de bytes; si no coinciden borra archivo y recurso.
 - Descarga: `GET /api/resources/:id/download` redirige (302) a un enlace firmado de 5 min. Lo no aprobado solo lo ven quien lo subió y moderación; para los demás es 404.
 - Almacenamiento: `@nestjs/storage` (`LocalDisk` en `STORAGE_ROOT/resources`); firma con `FILES_SIGNING_KEY` (o derivada de `BETTER_AUTH_SECRET`). Los tests e2e usan `InMemoryDisk`.
-- Moderación básica: `/api/moderation/resources` (`@Roles(['moderator','admin'])`). La Fase 4 añade reportes e historial.
+- Vista previa: `GET /api/resources/:id/preview` devuelve un enlace firmado en línea (solo PDF e imágenes); `/api/files` responde con `Cross-Origin-Resource-Policy: cross-origin` para que el frontend lo muestre.
+- Limpieza (`@nestjs/schedule`, cada hora): borra subidas sin confirmar de más de 2 h y archivos que ya no pertenecen a ningún recurso.
+- Estados: `uploading` → `pending` → `approved` / `rejected`; `approved`/`pending` → `withdrawn` (retiro, reversible). Las decisiones las expone el módulo moderation.
+
+## Módulo moderation (Fase 4)
+
+- Reportes (`Report`, `domain/model/report.ts`): `POST /api/reports` con o sin sesión (un docente sin cuenta puede pedir un retiro y dejar un correo de contacto, que solo ve moderación). Límite propio: 5 por hora por IP. Solo lo público es reportable: recursos publicados, cursos y mallas publicadas. Motivos de archivo (derechos, datos personales, archivo roto, inapropiado) solo para recursos.
+- Panel `/api/moderation/*` (`@Roles(['moderator', 'admin'])`): cola de pendientes, aprobar/rechazar/retirar/restaurar recursos, reportes abiertos y resolverlos (`withdrawn` retira el recurso; `corrected`; `dismissed`), junto con los demás abiertos sobre lo mismo.
+- Historial (`moderation_entry`): cada decisión queda registrada; solo se agregan entradas. `seq` ordena las que comparten marca de tiempo.
+- Indicadores (`/api/moderation/summary`, 30 días): pendientes, reportes abiertos, tiempo promedio de revisión y de resolución.
+- Depende de resources (`ReviewResource`, `ResourceQueries`) y academic solo por sus `index.ts`.

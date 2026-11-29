@@ -15,6 +15,20 @@ export const FILE_TYPES = {
 
 export type FileExtension = keyof typeof FILE_TYPES;
 
+/**
+ * Formatos que el navegador muestra sin riesgo (no ejecutan script): se abren en línea y
+ * tienen vista previa. Word, PowerPoint, Excel y ZIP solo se descargan.
+ */
+const PREVIEWABLE: ReadonlySet<string> = new Set([
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+]);
+
+export const isPreviewable = (contentType: string): boolean =>
+  PREVIEWABLE.has(contentType);
+
 export interface FileSpec {
   /** Nombre original, solo para mostrarlo y nombrar la descarga. */
   name: string;

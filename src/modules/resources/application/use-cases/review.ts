@@ -1,13 +1,26 @@
 import type { Clock } from '../../../../shared/application/ports/clock.js';
 import {
+  FileNotAllowedError,
   NotAllowedToContributeError,
   ResourceNotFoundError,
 } from '../../domain/errors/resource.errors.js';
 import { canModerate } from '../../domain/model/contributor.js';
+import { isPreviewable } from '../../domain/model/file-type.js';
+import type { Resource } from '../../domain/model/resource.js';
 import type { ResourceRepository } from '../../domain/ports/resource.repository.js';
 import type { ContributorDirectory, FileStore } from '../ports/external.js';
 
-/** Revisión básica (la Fase 4 la amplía con reportes e historial). */
+/** Lo que moderación necesita para registrar una decisión en el historial. */
+export interface ReviewedResource {
+  id: string;
+  title: string;
+  courseId: string;
+}
+
+/**
+ * Decisiones de moderación sobre un recurso: aprobar, rechazar, retirar y restaurar. Las
+ * expone el módulo moderation, que además las deja en el historial.
+ */
 export class ReviewResource {
   constructor(
     private readonly resources: ResourceRepository,
@@ -15,46 +28,53 @@ export class ReviewResource {
     private readonly clock: Clock,
   ) {}
 
-  async approve(reviewerId: string, resourceId: string): Promise<void> {
-    const resource = await this.load(reviewerId, resourceId);
-    resource.approve(reviewerId, this.clock.now());
-    await this.resources.save(resource);
+  approve(moderatorId: string, resourceId: string) {
+    return this.apply(moderatorId, resourceId, (r, now) =>
+      r.approve(moderatorId, now),
+    );
   }
 
-  async reject(
-    reviewerId: string,
+  reject(moderatorId: string, resourceId: string, note: string) {
+    return this.apply(moderatorId, resourceId, (r, now) =>
+      r.reject(moderatorId, note, now),
+    );
+  }
+
+  withdraw(moderatorId: string, resourceId: string, note: string) {
+    return this.apply(moderatorId, resourceId, (r, now) =>
+      r.withdraw(moderatorId, note, now),
+    );
+  }
+
+  restore(moderatorId: string, resourceId: string) {
+    return this.apply(moderatorId, resourceId, (r, now) =>
+      r.restore(moderatorId, now),
+    );
+  }
+
+  private async apply(
+    moderatorId: string,
     resourceId: string,
-    note: string,
-  ): Promise<void> {
-    const resource = await this.load(reviewerId, resourceId);
-    resource.reject(reviewerId, note, this.clock.now());
-    await this.resources.save(resource);
-  }
-
-  private async load(reviewerId: string, resourceId: string) {
-    const reviewer = await this.directory.find(reviewerId);
-    if (!reviewer || !canModerate(reviewer)) {
+    change: (resource: Resource, now: Date) => void,
+  ): Promise<ReviewedResource> {
+    const moderator = await this.directory.find(moderatorId);
+    if (!moderator || !canModerate(moderator)) {
       throw new NotAllowedToContributeError(
         'Solo moderadores y admins revisan',
       );
     }
     const resource = await this.resources.findById(resourceId);
     if (!resource) throw new ResourceNotFoundError(resourceId);
-    return resource;
+    change(resource, this.clock.now());
+    await this.resources.save(resource);
+    const { title, courseId } = resource.snapshot();
+    return { id: resource.id, title, courseId };
   }
 }
 
-/** Tipos que el navegador puede mostrar sin riesgo en lugar de descargarlos. */
-const INLINE = new Set([
-  'application/pdf',
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-]);
-
 /**
- * Enlace firmado de descarga (vence en minutos). Un recurso aprobado lo descarga
- * cualquiera; uno en revisión, solo quien lo subió y quien modera.
+ * Enlaces firmados del archivo (vencen en minutos): descarga y vista previa. Un recurso
+ * aprobado lo ve cualquiera; uno en revisión, solo quien lo subió y quien modera.
  */
 export class GetDownloadUrl {
   constructor(
@@ -64,25 +84,49 @@ export class GetDownloadUrl {
   ) {}
 
   async execute(viewerId: string | null, resourceId: string): Promise<string> {
+    const { resource, file } = await this.visibleFile(viewerId, resourceId);
+    return this.files.downloadUrl(file.key, {
+      filename: downloadName(resource.title, file.key),
+      inline: isPreviewable(file.contentType),
+    });
+  }
+
+  /** Enlace para mostrar el archivo en la página (PDF e imágenes). */
+  async preview(
+    viewerId: string | null,
+    resourceId: string,
+  ): Promise<{ url: string; contentType: string }> {
+    const { resource, file } = await this.visibleFile(viewerId, resourceId);
+    if (!isPreviewable(file.contentType)) {
+      throw new FileNotAllowedError(
+        'Este formato no tiene vista previa; descárgalo para verlo',
+      );
+    }
+    const url = await this.files.downloadUrl(file.key, {
+      filename: downloadName(resource.title, file.key),
+      inline: true,
+    });
+    return { url, contentType: file.contentType };
+  }
+
+  private async visibleFile(viewerId: string | null, resourceId: string) {
     const resource = await this.resources.findById(resourceId);
     const file = resource?.file;
     if (!resource || !file || resource.needsFile()) {
       throw new ResourceNotFoundError(resourceId);
     }
-
     const viewer = viewerId ? await this.directory.find(viewerId) : null;
     const visible = resource.isVisibleTo(
       viewer ? { id: viewer.id, canModerate: canModerate(viewer) } : null,
     );
     // Lo que no se puede ver se trata como inexistente.
     if (!visible) throw new ResourceNotFoundError(resourceId);
-
-    const extension = file.key.split('.').pop() ?? '';
-    return this.files.downloadUrl(file.key, {
-      filename: `${slugFilename(resource.title)}.${extension}`,
-      inline: INLINE.has(file.contentType),
-    });
+    return { resource, file };
   }
+}
+
+function downloadName(title: string, key: string): string {
+  return `${slugFilename(title)}.${key.split('.').pop() ?? ''}`;
 }
 
 /** Nombre de archivo legible y seguro a partir del título. */

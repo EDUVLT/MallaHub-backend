@@ -1,11 +1,13 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
 import { StorageModule } from '@nestjs/storage';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { AcademicModule } from './modules/academic/index.js';
 import { IdentityModule } from './modules/identity/index.js';
+import { ModerationModule } from './modules/moderation/index.js';
 import { ResourcesModule } from './modules/resources/index.js';
 import type { Env } from './shared/infrastructure/config/env.js';
 import { HealthModule } from './shared/infrastructure/health/health.module.js';
@@ -41,12 +43,15 @@ import { createStorageOptions } from './shared/infrastructure/storage/storage.co
       inject: [ConfigService],
       useFactory: createStorageOptions,
     }),
+    // Tareas periódicas (limpieza de archivos). Una sola instancia de la API: sin bloqueo.
+    ScheduleModule.forRoot(),
     HealthModule,
 
     // Módulos de dominio (bounded contexts)
     IdentityModule,
     AcademicModule,
     ResourcesModule,
+    ModerationModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

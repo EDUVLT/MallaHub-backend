@@ -81,23 +81,23 @@ model Course {
 
 /// Aparición de un curso (o de un espacio de electivo) en una malla.
 model CurriculumCourse {
-  id              String                   @id
-  curriculumId    String
-  curriculum      Curriculum               @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
+  id            String                   @id
+  curriculumId  String
+  curriculum    Curriculum               @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
   /// null en un espacio de electivo sin curso fijo.
-  courseId        String?
-  course          Course?                  @relation(fields: [courseId], references: [id])
+  courseId      String?
+  course        Course?                  @relation(fields: [courseId], references: [id])
   /// Nombre del espacio de electivo ("Electivo 1"); null si hay curso.
-  label           String?
+  label         String?
   /// required | elective
-  kind            String
-  term            Int
-  credits         Int?
+  kind          String
+  term          Int
+  credits       Int?
   /// Créditos aprobados mínimos para llevarlo (además de los prerrequisitos).
-  minCredits      Int?
-  position        Int                      @default(0)
-  prerequisites   CurriculumPrerequisite[] @relation("entry")
-  requiredBy      CurriculumPrerequisite[] @relation("requires")
+  minCredits    Int?
+  position      Int                      @default(0)
+  prerequisites CurriculumPrerequisite[] @relation("entry")
+  requiredBy    CurriculumPrerequisite[] @relation("requires")
 
   @@unique([curriculumId, courseId])
   @@index([curriculumId, term])

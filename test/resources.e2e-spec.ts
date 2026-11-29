@@ -5,6 +5,7 @@
 import { randomBytes } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
+import { PurgeAbandonedUploads } from '../src/modules/resources/application/use-cases/purge-abandoned-uploads.js';
 import { ImportCurriculum } from '../src/modules/academic/application/use-cases/import-curriculum.js';
 import { PrismaService } from '../src/shared/infrastructure/prisma/prisma.service.js';
 import {
@@ -126,6 +127,17 @@ describe('Resources (e2e)', () => {
   });
 
   afterAll(async () => {
+    // Historial y reportes no tienen FK a su objetivo (puede ser de varios tipos): se
+    // borran aparte para no dejar entradas huérfanas en la base local.
+    const resources = await prisma.resource.findMany({
+      where: { course: { university: { name: universityName } } },
+      select: { id: true },
+    });
+    const targets = [courseId, ...resources.map((r) => r.id)];
+    await prisma.moderationEntry.deleteMany({
+      where: { targetId: { in: targets } },
+    });
+    await prisma.report.deleteMany({ where: { targetId: { in: targets } } });
     await prisma.university.deleteMany({ where: { name: universityName } });
     await app.close();
   });
@@ -157,7 +169,8 @@ describe('Resources (e2e)', () => {
       course: { id: courseId },
     });
 
-    // Antes de aprobarse, nadie más puede descargarlo.
+    // Antes de aprobarse, nadie más puede descargarlo ni verlo.
+    await http().get(`/api/resources/${id}/preview`).expect(404);
     await http().get(`/api/resources/${id}/download`).expect(404);
     await as('student').get(`/api/resources/${id}/download`).expect(302);
 
@@ -200,6 +213,19 @@ describe('Resources (e2e)', () => {
       })
       .expect(200);
     expect(Buffer.compare(file.body as Buffer, PDF)).toBe(0);
+
+    // Vista previa: enlace firmado en JSON, legible desde el dominio del frontend.
+    const preview = await http()
+      .get(`/api/resources/${id}/preview`)
+      .expect(200);
+    expect(preview.body.contentType).toBe('application/pdf');
+    const shown = await http()
+      .get(pathOf(preview.body.url))
+      .set('Origin', ORIGIN)
+      .expect(200);
+    expect(shown.headers['cross-origin-resource-policy']).toBe('cross-origin');
+    expect(shown.headers['access-control-allow-origin']).toBe(ORIGIN);
+    expect(shown.headers['content-disposition']).toMatch(/^inline/);
 
     // Un enlace alterado no sirve.
     await http()
@@ -292,5 +318,19 @@ describe('Resources (e2e)', () => {
     expect(listed.body.map((r: { title: string }) => r.title)).toEqual([
       'Visualizador de algoritmos',
     ]);
+  });
+
+  it('la limpieza borra las subidas que nunca se confirmaron', async () => {
+    const created = await as('student')
+      .post('/api/resources')
+      .send(notes())
+      .expect(201);
+    const id = created.body.id as string;
+    const old = new Date(Date.now() - 3 * 60 * 60 * 1000);
+    await prisma.resource.update({ where: { id }, data: { createdAt: old } });
+
+    const report = await app.get(PurgeAbandonedUploads).execute();
+    expect(report.abandoned).toBeGreaterThanOrEqual(1);
+    expect(await prisma.resource.findUnique({ where: { id } })).toBeNull();
   });
 });

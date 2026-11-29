@@ -27,6 +27,13 @@ export class FilesController {
 
   @Get()
   download(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    // La vista previa vive en el dominio del frontend: <img> y PDF.js leen el archivo desde
+    // otro origen. La firma (que vence en minutos) sigue siendo la autorización.
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader(
+      'Access-Control-Expose-Headers',
+      'Accept-Ranges, Content-Range, Content-Length',
+    );
     return serveSignedUrl(this.disk, {
       req,
       res,

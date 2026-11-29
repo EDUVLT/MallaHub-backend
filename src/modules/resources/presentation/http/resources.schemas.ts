@@ -82,6 +82,10 @@ export const submitResult = z
   })
   .meta({ id: 'SubmitResourceResult' });
 
+export const previewResult = z
+  .object({ url: z.string(), contentType: z.string() })
+  .meta({ id: 'ResourcePreview' });
+
 export const statusResult = z
   .object({ status: z.enum(RESOURCE_STATUSES) })
   .meta({ id: 'ResourceStatusResult' });

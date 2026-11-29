@@ -12,7 +12,6 @@ import {
 import {
   ApiCreatedResponse,
   ApiFoundResponse,
-  ApiNoContentResponse,
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -22,23 +21,18 @@ import {
   CurrentSession,
   OptionalAuth,
   Public,
-  Roles,
 } from '../../../identity/index.js';
 import { ResourceQueries } from '../../application/ports/resource-queries.js';
 import {
   CompleteUpload,
   SubmitResource,
 } from '../../application/use-cases/contribute.js';
-import {
-  GetDownloadUrl,
-  ReviewResource,
-} from '../../application/use-cases/review.js';
+import { GetDownloadUrl } from '../../application/use-cases/review.js';
 import {
   listQuery,
   myResourceList,
-  rejectBody,
+  previewResult,
   resourceList,
-  reviewQueue,
   statusResult,
   submitBody,
   submitResult,
@@ -104,39 +98,19 @@ export class ResourcesController {
     const url = await this.download.execute(session?.user.id ?? null, id);
     return { url, statusCode: 302 };
   }
-}
 
-/** Cola de revisión de recursos (moderadores y admins). */
-@ApiTags('moderation')
-@Roles(['moderator', 'admin'])
-@Controller('moderation/resources')
-export class ResourceModerationController {
-  constructor(
-    private readonly queries: ResourceQueries,
-    private readonly review: ReviewResource,
-  ) {}
-
-  @Get()
-  @ApiOkResponse({ standardSchema: reviewQueue })
-  pending() {
-    return this.queries.listPending();
-  }
-
-  @Post(':id/approve')
-  @HttpCode(204)
-  @ApiNoContentResponse()
-  approve(@CurrentSession() session: AuthSession, @Param('id') id: string) {
-    return this.review.approve(session.user.id, id);
-  }
-
-  @Post(':id/reject')
-  @HttpCode(204)
-  @ApiNoContentResponse()
-  reject(
-    @CurrentSession() session: AuthSession,
+  /**
+   * Enlace firmado para mostrar el archivo en la página (PDF e imágenes). Se pide al abrir
+   * la vista previa; vence en minutos.
+   */
+  @OptionalAuth()
+  @Get(':id/preview')
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ standardSchema: previewResult })
+  preview(
+    @CurrentSession() session: AuthSession | null,
     @Param('id') id: string,
-    @Body({ schema: rejectBody }) body: z.infer<typeof rejectBody>,
   ) {
-    return this.review.reject(session.user.id, id, body.note);
+    return this.download.preview(session?.user.id ?? null, id);
   }
 }

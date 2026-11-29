@@ -17,6 +17,7 @@ import {
   CompleteUpload,
   SubmitResource,
 } from './application/use-cases/contribute.js';
+import { PurgeAbandonedUploads } from './application/use-cases/purge-abandoned-uploads.js';
 import {
   GetDownloadUrl,
   ReviewResource,
@@ -122,8 +123,19 @@ import { DiskFileStore } from './infrastructure/storage/disk-file-store.js';
         files: FileStore,
       ) => new GetDownloadUrl(resources, directory, files),
     },
+    {
+      provide: PurgeAbandonedUploads,
+      inject: [ResourceRepository, ResourceQueries, FileStore, Clock],
+      useFactory: (
+        resources: ResourceRepository,
+        queries: ResourceQueries,
+        files: FileStore,
+        clock: Clock,
+      ) => new PurgeAbandonedUploads(resources, queries, files, clock),
+    },
   ],
   exports: [
+    PurgeAbandonedUploads,
     ResourceQueries,
     SubmitResource,
     CompleteUpload,
