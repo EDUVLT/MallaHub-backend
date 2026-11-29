@@ -8,6 +8,7 @@ import type {
 export interface MyProfile {
   id: string;
   name: string;
+  username: string | null;
   email: string;
   role: RoleName;
   studentVerification: {
@@ -33,6 +34,7 @@ export class GetMyProfile {
     return {
       id: account.id,
       name: account.name,
+      username: account.username?.value ?? null,
       email: account.email.value,
       role: account.role.value,
       studentVerification: verification

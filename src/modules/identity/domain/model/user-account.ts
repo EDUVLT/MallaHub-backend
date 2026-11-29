@@ -2,9 +2,12 @@ import { Entity } from '../../../../shared/domain/entity.js';
 import { UnverifiedAccountError } from '../errors/identity.errors.js';
 import type { Email } from './email.js';
 import type { Role } from './role.js';
+import type { Username } from './username.js';
 
 interface UserAccountProps {
   name: string;
+  /** null solo en cuentas creadas antes de que existieran los nombres de usuario. */
+  username: Username | null;
   email: Email;
   emailVerified: boolean;
   role: Role;
@@ -21,6 +24,9 @@ export class UserAccount extends Entity<UserAccountProps> {
 
   get name(): string {
     return this.props.name;
+  }
+  get username(): Username | null {
+    return this.props.username;
   }
   get email(): Email {
     return this.props.email;

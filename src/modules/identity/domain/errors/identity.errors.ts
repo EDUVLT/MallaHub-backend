@@ -8,6 +8,16 @@ export class InvalidEmailError extends DomainError {
   }
 }
 
+export class InvalidUsernameError extends DomainError {
+  readonly code = 'identity.invalid_username';
+  readonly kind = 'validation';
+  constructor(raw: string) {
+    super(
+      `"${raw}" no es un nombre de usuario válido (3 a 30 caracteres: letras, números, "." o "_")`,
+    );
+  }
+}
+
 export class InvalidRoleError extends DomainError {
   readonly code = 'identity.invalid_role';
   readonly kind = 'validation';

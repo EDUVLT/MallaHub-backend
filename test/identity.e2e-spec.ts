@@ -37,7 +37,19 @@ describe('Identity (e2e)', () => {
     return http()
       .post('/api/auth/sign-up/email')
       .set('Origin', ORIGIN)
-      .send({ name: 'Ana Pérez', email, password: PASSWORD, ...extra });
+      .send({
+        name: 'Ana Pérez',
+        username: `ana_${unique()}`,
+        email,
+        password: PASSWORD,
+        ...extra,
+      });
+  }
+
+  /** Cuenta registrada y confirmada; devuelve su cookie de sesión. */
+  async function activeAccount(email: string, extra: object = {}) {
+    expect((await signUp(email, extra)).status).toBe(200);
+    return cookiesFrom(await verify(email));
   }
 
   async function verify(email: string) {
@@ -152,6 +164,85 @@ describe('Identity (e2e)', () => {
       .send({ email, type: 'email-verification' });
     expect(resend.status).toBe(503);
     expect(resend.body.code).toBe('EMAIL_DELIVERY_FAILED');
+  });
+
+  describe('nombre de usuario', () => {
+    it('es obligatorio al registrarse', async () => {
+      const email = `sin-${unique()}@utec.edu.pe`;
+      const res = await signUp(email, { username: undefined });
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('USERNAME_REQUIRED');
+    });
+
+    it('se guarda en minúsculas y aparece en el perfil', async () => {
+      const name = `Ana.Perez${unique()}`;
+      const cookie = await activeAccount(`may-${unique()}@utec.edu.pe`, {
+        username: name,
+      });
+      const me = await http().get('/api/me').set('Cookie', cookie);
+      expect(me.body.username).toBe(name.toLowerCase());
+    });
+
+    it('no se repite, aunque cambien las mayúsculas', async () => {
+      const name = `unico_${unique()}`;
+      expect(
+        (await signUp(`u1-${unique()}@utec.edu.pe`, { username: name })).status,
+      ).toBe(200);
+      const dup = await signUp(`u2-${unique()}@utec.edu.pe`, {
+        username: name.toUpperCase(),
+      });
+      expect(dup.status).toBe(400);
+      expect(dup.body.code).toBe('USERNAME_IS_ALREADY_TAKEN');
+    });
+
+    it.each(['ab', 'ana perez', 'josé', 'admin', '.ana'])(
+      'rechaza %s',
+      async (bad) => {
+        const res = await signUp(`bad-${unique()}@utec.edu.pe`, {
+          username: bad,
+        });
+        expect(res.status).toBe(400);
+      },
+    );
+
+    it('se puede cambiar y el anterior queda libre', async () => {
+      const before = `antes_${unique()}`;
+      const after = `despues_${unique()}`;
+      const cookie = await activeAccount(`cambio-${unique()}@utec.edu.pe`, {
+        username: before,
+      });
+
+      const update = await http()
+        .post('/api/auth/update-user')
+        .set('Origin', ORIGIN)
+        .set('Cookie', cookie)
+        .send({ username: after });
+      expect(update.status).toBe(200);
+
+      const me = await http().get('/api/me').set('Cookie', cookie);
+      expect(me.body.username).toBe(after);
+
+      const available = await http()
+        .post('/api/auth/is-username-available')
+        .set('Origin', ORIGIN)
+        .send({ username: before });
+      expect(available.body.available).toBe(true);
+    });
+
+    it('no se puede cambiar a uno ocupado ni a uno inválido', async () => {
+      const taken = `ocupado_${unique()}`;
+      await activeAccount(`dueno-${unique()}@utec.edu.pe`, { username: taken });
+      const cookie = await activeAccount(`otro-${unique()}@utec.edu.pe`);
+
+      for (const username of [taken, 'admin', 'no vale']) {
+        const res = await http()
+          .post('/api/auth/update-user')
+          .set('Origin', ORIGIN)
+          .set('Cookie', cookie)
+          .send({ username });
+        expect(res.status).toBe(400);
+      }
+    });
   });
 
   it('/api/me exige sesión', async () => {

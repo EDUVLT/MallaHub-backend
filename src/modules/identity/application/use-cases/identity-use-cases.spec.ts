@@ -9,6 +9,7 @@ import { InstitutionalDomain } from '../../domain/model/institutional-domain.js'
 import { Role } from '../../domain/model/role.js';
 import type { StudentVerification } from '../../domain/model/student-verification.js';
 import { UserAccount } from '../../domain/model/user-account.js';
+import { Username } from '../../domain/model/username.js';
 import type {
   InstitutionalDomainRepository,
   StudentVerificationRepository,
@@ -114,6 +115,7 @@ describe('AssignRole', () => {
       'u1',
       UserAccount.restore('u1', {
         name: 'Ana',
+        username: null,
         email: Email.create('ana@utec.edu.pe'),
         emailVerified: true,
         role: Role.USER,
@@ -123,6 +125,7 @@ describe('AssignRole', () => {
       'u2',
       UserAccount.restore('u2', {
         name: 'Luis',
+        username: null,
         email: Email.create('luis@gmail.com'),
         emailVerified: false,
         role: Role.USER,
@@ -160,6 +163,7 @@ describe('GetMyProfile', () => {
       'u1',
       UserAccount.restore('u1', {
         name: 'Ana',
+        username: Username.create('ana.perez'),
         email: Email.create('ana@utec.edu.pe'),
         emailVerified: true,
         role: Role.USER,
@@ -179,6 +183,7 @@ describe('GetMyProfile', () => {
     expect(profile).toEqual({
       id: 'u1',
       name: 'Ana',
+      username: 'ana.perez',
       email: 'ana@utec.edu.pe',
       role: 'user',
       studentVerification: {

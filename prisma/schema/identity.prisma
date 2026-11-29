@@ -6,6 +6,8 @@
 model User {
   id                  String               @id
   name                String
+  /// Nombre de usuario público, único y en minúsculas (plugin username de Better Auth).
+  username            String?              @unique
   email               String
   emailVerified       Boolean              @default(false)
   image               String?

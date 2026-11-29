@@ -2,11 +2,13 @@ import type { PrismaService } from '../../../../shared/infrastructure/prisma/pri
 import { Email } from '../../domain/model/email.js';
 import { Role } from '../../domain/model/role.js';
 import { UserAccount } from '../../domain/model/user-account.js';
+import { Username } from '../../domain/model/username.js';
 import type { UserAccountRepository } from '../../domain/ports/repositories.js';
 
 type UserRow = {
   id: string;
   name: string;
+  username: string | null;
   email: string;
   emailVerified: boolean;
   role: string | null;
@@ -15,6 +17,7 @@ type UserRow = {
 const SELECT = {
   id: true,
   name: true,
+  username: true,
   email: true,
   emailVerified: true,
   role: true,
@@ -52,6 +55,7 @@ export class PrismaUserAccountRepository implements UserAccountRepository {
 function toDomain(row: UserRow): UserAccount {
   return UserAccount.restore(row.id, {
     name: row.name,
+    username: row.username ? Username.create(row.username) : null,
     email: Email.create(row.email),
     emailVerified: row.emailVerified,
     role: Role.parse(row.role),

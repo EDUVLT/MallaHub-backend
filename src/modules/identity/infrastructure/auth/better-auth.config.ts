@@ -5,6 +5,7 @@ import type { PrismaClient } from '../../../../generated/prisma/client.js';
 import type { MailSender } from '../../../../shared/application/ports/mail-sender.js';
 import { otpEmail } from './auth-emails.js';
 import { EmailDeliveryFailures } from './email-delivery.js';
+import { requireUsernameOnSignUp, usernamePlugin } from './username.js';
 import { ac, roles } from './roles.js';
 
 export const OTP_MINUTES = 10;
@@ -25,6 +26,7 @@ export interface AuthDeps {
  * - Registro con correo y contraseña; la cuenta no puede iniciar sesión hasta confirmar
  *   el correo con un código de 6 dígitos (plugin emailOTP).
  * - Recuperación de contraseña también por código.
+ * - Nombre de usuario único y obligatorio, que se puede cambiar (plugin username).
  * - Roles user / moderator / admin (plugin admin).
  */
 export function createAuth(deps: AuthDeps) {
@@ -52,6 +54,7 @@ export function createAuth(deps: AuthDeps) {
     },
 
     plugins: [
+      usernamePlugin(),
       emailOTP({
         otpLength: 6,
         expiresIn: OTP_MINUTES * 60,
@@ -79,7 +82,10 @@ export function createAuth(deps: AuthDeps) {
       }),
     ],
 
-    hooks: { after: deliveryFailures.afterHook },
+    hooks: {
+      before: requireUsernameOnSignUp,
+      after: deliveryFailures.afterHook,
+    },
 
     databaseHooks: {
       user: {
@@ -99,6 +105,8 @@ export function createAuth(deps: AuthDeps) {
       max: 100,
       customRules: {
         '/sign-in/email': { window: 60, max: 5 },
+        '/sign-in/username': { window: 60, max: 5 },
+        '/is-username-available': { window: 60, max: 30 },
         '/sign-up/email': { window: 60, max: 3 },
         '/email-otp/send-verification-otp': { window: 60, max: 3 },
         '/email-otp/request-password-reset': { window: 60, max: 3 },

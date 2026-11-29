@@ -7,6 +7,7 @@ export const myProfileResponse = z
   .object({
     id: z.string(),
     name: z.string(),
+    username: z.string().nullable(),
     email: z.email(),
     role: z.enum(ROLE_NAMES),
     studentVerification: z

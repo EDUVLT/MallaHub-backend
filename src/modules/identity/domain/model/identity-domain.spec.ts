@@ -2,6 +2,7 @@ import {
   EmailNotInstitutionalError,
   InvalidEmailError,
   InvalidRoleError,
+  InvalidUsernameError,
   UnverifiedAccountError,
 } from '../errors/identity.errors.js';
 import { Email } from './email.js';
@@ -9,6 +10,7 @@ import { InstitutionalDomain } from './institutional-domain.js';
 import { Role } from './role.js';
 import { StudentVerification } from './student-verification.js';
 import { UserAccount } from './user-account.js';
+import { Username } from './username.js';
 
 const utec = InstitutionalDomain.restore('d1', {
   domain: 'UTEC.edu.pe',
@@ -93,6 +95,7 @@ describe('UserAccount', () => {
   const account = (emailVerified: boolean) =>
     UserAccount.restore('u1', {
       name: 'Ana',
+      username: null,
       email: Email.create('ana@utec.edu.pe'),
       emailVerified,
       role: Role.USER,
@@ -108,5 +111,32 @@ describe('UserAccount', () => {
     expect(() => account(false).assignRole(Role.ADMIN)).toThrow(
       UnverifiedAccountError,
     );
+  });
+});
+
+describe('Username', () => {
+  it('se guarda en minúsculas y sin espacios alrededor', () => {
+    expect(Username.create('  Ana.Perez_99 ').value).toBe('ana.perez_99');
+  });
+
+  it.each(['ana', 'ana.perez', 'ana_perez', 'a1b2c3', 'x'.repeat(30)])(
+    'acepta %s',
+    (raw) => expect(Username.isValid(raw)).toBe(true),
+  );
+
+  it.each([
+    ['muy corto', 'ab'],
+    ['muy largo', 'x'.repeat(31)],
+    ['espacios', 'ana perez'],
+    ['acentos', 'josé'],
+    ['guion', 'ana-perez'],
+    ['empieza con separador', '.ana'],
+    ['termina con separador', 'ana_'],
+    ['separadores seguidos', 'ana..perez'],
+    ['reservado', 'Admin'],
+    ['reservado', 'mallahub'],
+  ])('rechaza %s (%s)', (_, raw) => {
+    expect(Username.isValid(raw)).toBe(false);
+    expect(() => Username.create(raw)).toThrow(InvalidUsernameError);
   });
 });
