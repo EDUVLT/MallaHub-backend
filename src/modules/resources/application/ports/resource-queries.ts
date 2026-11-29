@@ -56,13 +56,6 @@ export interface ResourceRef {
   course: { id: string; name: string };
 }
 
-export interface ReviewStats {
-  pending: number;
-  /** Horas promedio desde que se envió hasta que se aprobó o rechazó (null si no hay datos). */
-  avgReviewHours: number | null;
-  reviewed: number;
-}
-
 export interface ResourceFilters {
   kind?: ResourceKind;
   period?: string;
@@ -80,7 +73,8 @@ export abstract class ResourceQueries {
   /** Datos mínimos de un recurso (cualquier estado), o null si no existe. */
   abstract findRef(id: string): Promise<ResourceRef | null>;
   /** Pendientes y tiempo de revisión de lo revisado desde `since`. */
-  abstract reviewStats(since: Date): Promise<ReviewStats>;
+  /** Recursos esperando revisión. */
+  abstract countPending(): Promise<number>;
   /** Subidas que nunca se confirmaron, creadas antes de `before`. */
   abstract abandonedUploads(
     before: Date,

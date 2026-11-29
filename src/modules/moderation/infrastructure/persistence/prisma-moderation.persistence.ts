@@ -5,6 +5,7 @@ import type {
   ModerationQueries,
   OpenReport,
   ReportStats,
+  ReviewStats,
 } from '../../application/ports/moderation-queries.js';
 import type {
   ModerationAction,
@@ -195,5 +196,22 @@ export class PrismaModerationQueries implements ModerationQueries {
         ? hours.reduce((a, b) => a + b, 0) / hours.length
         : null,
     };
+  }
+
+  async reviewStats(since: Date): Promise<ReviewStats> {
+    const [row] = await this.prisma.$queryRaw<
+      { reviewed: number; hours: number | null }[]
+    >`
+      SELECT count(*)::int AS reviewed,
+             avg(extract(epoch FROM (f.at - r."createdAt")) / 3600)::float AS hours
+      FROM (
+        SELECT DISTINCT ON ("targetId") "targetId", "createdAt" AS at
+        FROM moderation_entry
+        WHERE action IN ('resource.approved', 'resource.rejected')
+        ORDER BY "targetId", "createdAt", seq
+      ) f
+      JOIN resource r ON r.id = f."targetId"
+      WHERE f.at >= ${since}`;
+    return { reviewed: row?.reviewed ?? 0, avgReviewHours: row?.hours ?? null };
   }
 }

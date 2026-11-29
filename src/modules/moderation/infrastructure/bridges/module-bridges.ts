@@ -86,8 +86,8 @@ export class ResourceModuleDecisions implements ResourceDecisions {
     return info(await this.review.restore(moderatorId, id));
   }
 
-  stats(since: Date) {
-    return this.resources.reviewStats(since);
+  countPending() {
+    return this.resources.countPending();
   }
 }
 

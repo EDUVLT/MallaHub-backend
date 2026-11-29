@@ -11,6 +11,5 @@ export {
   ResourceQueries,
   type ResourceRef,
   type ReviewItem,
-  type ReviewStats,
 } from './application/ports/resource-queries.js';
 export { reviewQueue } from './presentation/http/resources.schemas.js';

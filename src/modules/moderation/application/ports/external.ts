@@ -27,9 +27,5 @@ export abstract class ResourceDecisions {
     note: string,
   ): Promise<TargetInfo | null>;
   abstract restore(moderatorId: string, id: string): Promise<TargetInfo>;
-  abstract stats(since: Date): Promise<{
-    pending: number;
-    reviewed: number;
-    avgReviewHours: number | null;
-  }>;
+  abstract countPending(): Promise<number>;
 }

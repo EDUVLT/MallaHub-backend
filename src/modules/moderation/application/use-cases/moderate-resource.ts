@@ -75,15 +75,16 @@ export class GetModerationSummary {
 
   async execute(): Promise<ModerationSummary> {
     const since = new Date(this.clock.now().getTime() - 30 * 86_400_000);
-    const [resources, reports] = await Promise.all([
-      this.decisions.stats(since),
+    const [pending, reviews, reports] = await Promise.all([
+      this.decisions.countPending(),
+      this.queries.reviewStats(since),
       this.queries.reportStats(since),
     ]);
     return {
-      pendingResources: resources.pending,
+      pendingResources: pending,
       openReports: reports.open,
-      reviewed: resources.reviewed,
-      avgReviewHours: resources.avgReviewHours,
+      reviewed: reviews.reviewed,
+      avgReviewHours: reviews.avgReviewHours,
       resolvedReports: reports.resolved,
       avgResolutionHours: reports.avgResolutionHours,
     };

@@ -29,6 +29,11 @@ export interface ReportStats {
   avgResolutionHours: number | null;
 }
 
+export interface ReviewStats {
+  reviewed: number;
+  avgReviewHours: number | null;
+}
+
 export abstract class ModerationQueries {
   /** Reportes abiertos, los más antiguos primero. */
   abstract openReports(): Promise<OpenReport[]>;
@@ -37,4 +42,9 @@ export abstract class ModerationQueries {
     limit: number;
   }): Promise<HistoryEntry[]>;
   abstract reportStats(since: Date): Promise<ReportStats>;
+  /**
+   * Recursos revisados por primera vez desde `since` y tiempo promedio entre el envío y esa
+   * primera decisión (un retiro o restauración posterior no la cambia).
+   */
+  abstract reviewStats(since: Date): Promise<ReviewStats>;
 }

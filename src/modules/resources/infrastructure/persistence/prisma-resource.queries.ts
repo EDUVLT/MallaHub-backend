@@ -3,7 +3,6 @@ import type { PrismaService } from '../../../../shared/infrastructure/prisma/pri
 import type {
   MyResource,
   ResourceRef,
-  ReviewStats,
   ResourceFilters,
   ResourceQueries,
   ResourceSummary,
@@ -133,30 +132,8 @@ export class PrismaResourceQueries implements ResourceQueries {
     return row ? { ...row, status: row.status as ResourceStatus } : null;
   }
 
-  async reviewStats(since: Date): Promise<ReviewStats> {
-    const [pending, reviewed] = await Promise.all([
-      this.prisma.resource.count({ where: { status: 'pending' } }),
-      this.prisma.resource.findMany({
-        where: {
-          status: { in: ['approved', 'rejected'] },
-          reviewedAt: { gte: since },
-        },
-        select: { createdAt: true, reviewedAt: true },
-        take: 5000,
-      }),
-    ]);
-    const hours = reviewed.flatMap((r) =>
-      r.reviewedAt
-        ? [(r.reviewedAt.getTime() - r.createdAt.getTime()) / 3_600_000]
-        : [],
-    );
-    return {
-      pending,
-      reviewed: hours.length,
-      avgReviewHours: hours.length
-        ? hours.reduce((a, b) => a + b, 0) / hours.length
-        : null,
-    };
+  countPending(): Promise<number> {
+    return this.prisma.resource.count({ where: { status: 'pending' } });
   }
 
   async abandonedUploads(
