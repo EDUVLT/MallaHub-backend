@@ -1,0 +1,98 @@
+# Monitoreo externo de MallaHub. Cada 15 minutos revisa la API (base de datos, disco y
+# backup del día), la web en Vercel y el reenvío /api de Vercel hacia la API.
+# Si algo falla abre un issue «Monitoreo: …» (GitHub avisa por correo a quienes siguen el
+# repositorio) y lo cierra cuando se recupera. Ver infra/README.md → Monitoreo.
+#
+# Nota: GitHub puede retrasar los cron unos minutos y los desactiva tras 60 días sin
+# actividad en el repositorio (se reactivan desde la pestaña Actions).
+#
+# Requiere el secreto MONITOR_TOKEN (el mismo valor que en /srv/mallahub/app/.env).
+name: Monitoreo
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+env:
+  API_URL: https://mallahub-api.yiu.lat
+  WEB_URL: https://mallahub.vercel.app
+  LABEL: monitoreo
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Revisar servicios
+        id: checks
+        env:
+          MONITOR_TOKEN: ${{ secrets.MONITOR_TOKEN }}
+        run: |
+          set +e
+          failures=""
+          check() {
+            local name="$1" url="$2"
+            shift 2
+            # Tres intentos espaciados para no avisar por un corte de segundos.
+            local code body
+            for attempt in 1 2 3; do
+              body=$(curl -sS --max-time 15 -w '\n%{http_code}' "$@" "$url" 2>&1)
+              code=$(echo "$body" | tail -1)
+              [ "$code" = "200" ] && { echo "✅ $name ($url)"; return; }
+              sleep 20
+            done
+            echo "❌ $name ($url) → HTTP $code"
+            failures="$failures
+          - **$name** — \`$url\` respondió HTTP $code
+            \`\`\`
+            $(echo "$body" | head -c 600 | sed '$d')
+            \`\`\`"
+          }
+          check "API y operación (base de datos, disco, backup)" "$API_URL/api/health/ops" \
+            -H "X-Monitor-Token: $MONITOR_TOKEN"
+          check "Web (Vercel)" "$WEB_URL/"
+          # /ready solo se sirve desde el propio servidor (infra/nginx); /live sí pasa.
+          check "Reenvío de Vercel a la API" "$WEB_URL/api/health/live"
+          {
+            echo "failures<<EOF"
+            echo "$failures"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Abrir o actualizar el aviso
+        if: steps.checks.outputs.failures != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FAILURES: ${{ steps.checks.outputs.failures }}
+        run: |
+          gh label create "$LABEL" --color B60205 --description "Avisos del monitoreo" --force > /dev/null
+          body="$(date -u '+%Y-%m-%d %H:%M UTC') — falló:
+          $FAILURES
+
+          Revisa infra/README.md → Monitoreo. Este issue se cierra solo cuando todo vuelve a responder."
+          open=$(gh issue list --label "$LABEL" --state open --json number -q '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --label "$LABEL" --title "Monitoreo: MallaHub tiene un problema" --body "$body"
+          fi
+          exit 1
+
+      - name: Cerrar el aviso si ya se recuperó
+        if: steps.checks.outputs.failures == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for n in $(gh issue list --label "$LABEL" --state open --json number -q '.[].number'); do
+            gh issue close "$n" --comment "$(date -u '+%Y-%m-%d %H:%M UTC') — todo responde de nuevo."
+          done

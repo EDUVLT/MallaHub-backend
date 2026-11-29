@@ -28,6 +28,7 @@ export interface AuthDeps {
  * - Recuperación de contraseña también por código.
  * - Nombre de usuario único y obligatorio, que se puede cambiar (plugin username).
  * - Roles user / moderator / admin (plugin admin).
+ * - El usuario puede eliminar su cuenta confirmando su contraseña.
  */
 export function createAuth(deps: AuthDeps) {
   const deliveryFailures = new EmailDeliveryFailures();
@@ -46,6 +47,13 @@ export function createAuth(deps: AuthDeps) {
       minPasswordLength: 8,
       maxPasswordLength: 128,
       revokeSessionsOnPasswordReset: true,
+    },
+
+    // «Eliminar mi cuenta» (derecho de cancelación). La contraseña es obligatoria (ver
+    // requireUsernameOnSignUp). En cascada se borran sesiones, verificación y planes; los
+    // recursos publicados y los reportes quedan sin autor (onDelete: SetNull).
+    user: {
+      deleteUser: { enabled: true },
     },
 
     emailVerification: {

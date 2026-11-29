@@ -57,6 +57,17 @@ export const envSchema = z.object({
    * deriva de BETTER_AUTH_SECRET. Rotarla invalida los enlaces vigentes (duran minutos).
    */
   FILES_SIGNING_KEY: z.string().min(32).optional(),
+
+  /**
+   * Carpeta con los backups diarios (montada de solo lectura). Si está definida,
+   * /api/health/ops avisa cuando el último backup tiene más de un día.
+   */
+  BACKUPS_DIR: z.string().min(1).optional(),
+  /**
+   * Token del monitoreo externo para /api/health/ops (header X-Monitor-Token). Sin él, la
+   * ruta responde 404. Generar con: openssl rand -hex 32
+   */
+  MONITOR_TOKEN: z.string().min(32).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

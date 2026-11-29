@@ -47,7 +47,13 @@ Reglas:
 - Al confirmar el correo, el hook de Better Auth llama al caso de uso `VerifyStudentFromEmail`: si el dominio está en `institutional_domain` (hoy `utec.edu.pe`), la cuenta queda como estudiante verificado.
 - Roles `user` / `moderator` / `admin` (plugin admin). Solo se asignan con `pnpm user:role <correo> <rol>`; el registro rechaza el campo `role`.
 - Si cambian los plugins de Better Auth: `pnpm auth:schema` genera una vista previa y se copian las diferencias a `prisma/schema/identity.prisma`.
+- **Eliminar cuenta:** `POST /api/auth/delete-user` (Better Auth `user.deleteUser`), siempre con `password` (hook en `username.ts`). En cascada se borran sesiones, verificación y planes; recursos, reportes y entradas de moderación quedan sin autor (`onDelete: SetNull`).
 - Correo: puerto `MailSender`. SMTP si `SMTP_HOST` está definido (producción: Gmail `eduvolt.org@gmail.com` con contraseña de aplicación); si no, se escribe en el log.
+
+## Salud y monitoreo
+
+- `/api/health/live` (proceso vivo), `/api/health/ready` (base de datos; Nginx solo lo sirve al propio servidor) y `/api/health/ops` (base de datos, disco y antigüedad del último backup en `BACKUPS_DIR`; exige `X-Monitor-Token` = `MONITOR_TOKEN`, si no 404).
+- `.github/workflows/monitor.yml` lo consulta cada 15 min y abre/cierra un issue `monitoreo`. Detalles y respuesta a incidentes en `infra/README.md`.
 
 ## NestJS
 

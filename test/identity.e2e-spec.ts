@@ -245,6 +245,38 @@ describe('Identity (e2e)', () => {
     });
   });
 
+  it('eliminar la cuenta exige la contraseña y borra la cuenta', async () => {
+    const email = `borrar_${unique()}@utec.edu.pe`;
+    const cookie = await activeAccount(email);
+    const del = (body: object) =>
+      http()
+        .post('/api/auth/delete-user')
+        .set('Origin', ORIGIN)
+        .set('Cookie', cookie)
+        .send(body);
+
+    // Sin contraseña no basta con tener una sesión reciente.
+    const missing = await del({});
+    expect(missing.status).toBe(400);
+    expect(missing.body.code).toBe('PASSWORD_REQUIRED');
+    expect((await del({ password: 'otra-clave-123' })).status).toBe(400);
+    expect(
+      (await http().get('/api/me').set('Cookie', cookie)).status,
+    ).toBe(200);
+
+    expect((await del({ password: PASSWORD })).status).toBe(200);
+    expect(
+      (await http().get('/api/me').set('Cookie', cookie)).status,
+    ).toBe(401);
+    const signIn = await http()
+      .post('/api/auth/sign-in/email')
+      .set('Origin', ORIGIN)
+      .send({ email, password: PASSWORD });
+    expect(signIn.status).toBe(401);
+    // El correo queda libre para volver a registrarse.
+    expect((await signUp(email)).status).toBe(200);
+  });
+
   it('/api/me exige sesión', async () => {
     const res = await http().get('/api/me');
     expect(res.status).toBe(401);
