@@ -15,7 +15,11 @@ REMOTE="${BACKUP_REMOTE:-}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 compose() { docker compose -f "$APP_DIR/docker-compose.prod.yml" --project-directory "$APP_DIR" "$@"; }
 
+# Los archivos solo los lee root (tienen datos de todos los usuarios). La carpeta sí se puede
+# listar: la API (usuario node) solo mira nombres, fechas y tamaños para /api/health/ops.
+umask 077
 mkdir -p "$BACKUP_DIR"
+chmod 755 "$BACKUP_DIR"
 DUMP="$BACKUP_DIR/db-$STAMP.dump"
 
 # Se escribe a un temporal y se renombra al final: un dump a medias nunca parece válido.
