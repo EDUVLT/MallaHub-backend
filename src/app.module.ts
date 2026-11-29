@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { StorageModule } from '@nestjs/storage';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
+import { AcademicModule } from './modules/academic/index.js';
 import { IdentityModule } from './modules/identity/index.js';
 import type { Env } from './shared/infrastructure/config/env.js';
 import { HealthModule } from './shared/infrastructure/health/health.module.js';
@@ -43,6 +44,7 @@ import { createStorageOptions } from './shared/infrastructure/storage/storage.co
 
     // Módulos de dominio (bounded contexts)
     IdentityModule,
+    AcademicModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

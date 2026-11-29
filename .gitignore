@@ -34,3 +34,4 @@ Thumbs.db
 
 # Vista previa del esquema de Better Auth (pnpm auth:schema)
 prisma/auth-schema.preview.prisma
+.gstack/

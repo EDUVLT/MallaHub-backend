@@ -62,3 +62,11 @@ Validation uses Zod through `StandardSchemaValidationPipe` (registered globally 
 Nest's packages are ESM only, and this project is ESM too: relative imports end in `.js`, `__dirname` doesn't exist (use `import.meta.dirname`), and tests run on Vitest, so mocks are `vi.fn()`, not `jest.fn()`.
 
 Unit tests sit beside the code as `*.spec.ts` and e2e tests are in `test/` (`pnpm test`, `pnpm test:e2e`). When a task says nothing about tests, cover the behaviour you change with focused tests rather than adding broad e2e suites.
+
+## Módulo academic (Fase 2)
+
+- Modelo: `Country` → `University` → `Program` (carrera) → `Curriculum` (malla, una versión: 2021, 2025...). `Course` es el curso como concepto de la universidad; `CurriculumCourse` es su aparición en una malla (ciclo, créditos, obligatorio/electivo). Un electivo sin curso fijo es una entrada con `label` y sin `courseId`.
+- `Curriculum` es el agregado con las reglas (`domain/model/curriculum.ts`): un curso una vez por malla; prerrequisito = otra entrada de la **misma malla** y de un **ciclo anterior** (eso también impide ciclos); mover un curso de ciclo no puede romper prerrequisitos; publicar exige cursos; `official` exige `sourceUrl` y nunca se asigna solo.
+- Requisitos de una entrada = sus prerrequisitos (todos, Y lógico) **y**, opcionalmente, `minCredits`: créditos aprobados mínimos para llevarlo.
+- Lecturas por `AcademicQueries` (CQRS ligero, sin pasar por agregados). Público: `/api/academic/*`, solo mallas `published`. Gestión: `/api/admin/academic/*`, `@Roles(['admin'])`, incluye borradores.
+- Importar una malla: `pnpm academic:import <archivo.json>` (formato `CurriculumImport`, ejemplos en `data/curricula/`). Crea universidad y carrera si no existen, reutiliza cursos por código o nombre y deja la malla en borrador salvo `publish: true`. No se guardan notas ni datos personales.

@@ -26,7 +26,8 @@
     "typecheck": "tsc --noEmit",
     "user:role": "node dist/modules/identity/presentation/cli/set-role.cli.js",
     "auth:schema": "pnpm dlx auth@1.7.28 generate --config src/modules/identity/infrastructure/auth/auth.cli-config.ts --output prisma/auth-schema.preview.prisma --yes",
-    "arch": "depcruise src --config .dependency-cruiser.cjs"
+    "arch": "depcruise src --config .dependency-cruiser.cjs",
+    "academic:import": "node dist/modules/academic/presentation/cli/import-curriculum.cli.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

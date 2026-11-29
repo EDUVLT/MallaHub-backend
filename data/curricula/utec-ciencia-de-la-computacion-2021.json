@@ -1,0 +1,462 @@
+{
+  "university": {
+    "name": "Universidad de Ingeniería y Tecnología",
+    "shortName": "UTEC",
+    "countryCode": "PE",
+    "website": "https://utec.edu.pe"
+  },
+  "program": {
+    "name": "Ciencia de la Computación"
+  },
+  "curriculum": {
+    "name": "Malla 2021",
+    "validFrom": 2021,
+    "notes": "Transcrita por la comunidad a partir del reporte de avance curricular de UTEC (códigos, créditos y prerrequisitos). Pendiente de contrastar con el documento oficial.",
+    "publish": false
+  },
+  "courses": [
+    {
+      "code": "CC1101",
+      "name": "Cálculo de una variable",
+      "term": 1,
+      "credits": 4
+    },
+    {
+      "code": "CS1000",
+      "name": "Introducción a la Ciencia de la Computación",
+      "term": 1,
+      "credits": 2
+    },
+    {
+      "code": "CS1021",
+      "name": "Matemáticas Discretas I",
+      "term": 1,
+      "credits": 4
+    },
+    {
+      "code": "CS1111",
+      "name": "Programación I",
+      "term": 1,
+      "credits": 4
+    },
+    {
+      "code": "HH1101",
+      "name": "Laboratorio de Comunicación 1",
+      "term": 1,
+      "credits": 3
+    },
+    {
+      "code": "PI1101",
+      "name": "Proyectos Interdisciplinarios 1",
+      "term": 1,
+      "credits": 3
+    },
+    {
+      "code": "CC1103",
+      "name": "Álgebra Lineal",
+      "term": 2,
+      "credits": 2,
+      "requires": [
+        "Cálculo de una variable"
+      ]
+    },
+    {
+      "code": "CC1104",
+      "name": "Cálculo Vectorial",
+      "term": 2,
+      "credits": 3,
+      "requires": [
+        "Cálculo de una variable"
+      ]
+    },
+    {
+      "code": "CC1123",
+      "name": "Óptica y Ondas",
+      "term": 2,
+      "credits": 4,
+      "requires": [
+        "Cálculo de una variable"
+      ]
+    },
+    {
+      "code": "CS1022",
+      "name": "Matemáticas Discretas II",
+      "term": 2,
+      "credits": 4,
+      "requires": [
+        "Matemáticas Discretas I"
+      ]
+    },
+    {
+      "code": "CS1112",
+      "name": "Programación II",
+      "term": 2,
+      "credits": 4,
+      "requires": [
+        "Programación I"
+      ]
+    },
+    {
+      "code": "HH1102",
+      "name": "Laboratorio de Comunicación 2",
+      "term": 2,
+      "credits": 3,
+      "requires": [
+        "Laboratorio de Comunicación 1"
+      ]
+    },
+    {
+      "code": "CC1105",
+      "name": "Estadística y Probabilidades I",
+      "term": 3,
+      "credits": 4,
+      "requires": [
+        "Cálculo de una variable",
+        "Programación I"
+      ]
+    },
+    {
+      "code": "CC2101",
+      "name": "Ecuaciones Diferenciales",
+      "term": 3,
+      "credits": 3,
+      "requires": [
+        "Cálculo Vectorial"
+      ]
+    },
+    {
+      "code": "CS2013",
+      "name": "Programación III",
+      "term": 3,
+      "credits": 4,
+      "requires": [
+        "Programación II"
+      ]
+    },
+    {
+      "code": "CS2031",
+      "name": "Desarrollo Basado en Plataformas",
+      "term": 3,
+      "credits": 4,
+      "requires": [
+        "Programación II"
+      ]
+    },
+    {
+      "code": "CS2041",
+      "name": "Base de Datos I",
+      "term": 3,
+      "credits": 4,
+      "requires": [
+        "Programación II"
+      ]
+    },
+    {
+      "code": "PI2102",
+      "name": "Proyectos Interdisciplinarios 2",
+      "term": 3,
+      "credits": 3,
+      "requires": [
+        "Proyectos Interdisciplinarios 1"
+      ]
+    },
+    {
+      "code": "CC2104",
+      "name": "Métodos Numéricos",
+      "term": 4,
+      "credits": 3,
+      "requires": [
+        "Programación I",
+        "Álgebra Lineal",
+        "Ecuaciones Diferenciales"
+      ]
+    },
+    {
+      "code": "CS2023",
+      "name": "Algoritmos y Estructuras de Datos",
+      "term": 4,
+      "credits": 4,
+      "requires": [
+        "Programación III"
+      ]
+    },
+    {
+      "code": "CS2024",
+      "name": "Teoría de la Computación",
+      "term": 4,
+      "credits": 4,
+      "requires": [
+        "Matemáticas Discretas II",
+        "Programación III"
+      ]
+    },
+    {
+      "code": "CS2032",
+      "name": "Cloud Computing",
+      "term": 4,
+      "credits": 3,
+      "requires": [
+        "Desarrollo Basado en Plataformas"
+      ]
+    },
+    {
+      "code": "CS3051",
+      "name": "Arquitectura de Computadoras",
+      "term": 4,
+      "credits": 4,
+      "requires": [
+        "Matemáticas Discretas II"
+      ]
+    },
+    {
+      "code": "GI2101",
+      "name": "Empresa y Consumidor",
+      "term": 4,
+      "credits": 3
+    },
+    {
+      "code": "CS2042",
+      "name": "Base de Datos II",
+      "term": 5,
+      "credits": 3,
+      "requires": [
+        "Algoritmos y Estructuras de Datos",
+        "Base de Datos I"
+      ]
+    },
+    {
+      "code": "CS3025",
+      "name": "Compiladores",
+      "term": 5,
+      "credits": 4,
+      "requires": [
+        "Teoría de la Computación"
+      ]
+    },
+    {
+      "code": "CS3026",
+      "name": "Análisis y Diseño de Algoritmos",
+      "term": 5,
+      "credits": 4,
+      "requires": [
+        "Algoritmos y Estructuras de Datos"
+      ]
+    },
+    {
+      "code": "CS3081",
+      "name": "Ingeniería de Software",
+      "term": 5,
+      "credits": 4,
+      "requires": [
+        "Cloud Computing"
+      ]
+    },
+    {
+      "code": "HH2101",
+      "name": "Perú: Temas de la sociedad contemporánea",
+      "term": 5,
+      "credits": 3
+    },
+    {
+      "code": "PI3103",
+      "name": "Proyectos Interdisciplinarios 3",
+      "term": 5,
+      "credits": 3,
+      "requires": [
+        "Proyectos Interdisciplinarios 2"
+      ]
+    },
+    {
+      "code": "CS3014",
+      "name": "Estructura de Datos Avanzados",
+      "term": 6,
+      "credits": 4,
+      "requires": [
+        "Análisis y Diseño de Algoritmos"
+      ]
+    },
+    {
+      "code": "CS3015",
+      "name": "Sistemas Operativos",
+      "term": 6,
+      "credits": 4,
+      "requires": [
+        "Arquitectura de Computadoras"
+      ]
+    },
+    {
+      "code": "CS3033",
+      "name": "Programación Competitiva",
+      "term": 6,
+      "credits": 4,
+      "requires": [
+        "Análisis y Diseño de Algoritmos"
+      ]
+    },
+    {
+      "code": "CS3061",
+      "name": "Machine Learning",
+      "term": 6,
+      "credits": 4,
+      "requires": [
+        "Programación II",
+        "Estadística y Probabilidades I"
+      ]
+    },
+    {
+      "code": "GI3101",
+      "name": "Finanzas Empresariales",
+      "term": 6,
+      "credits": 3,
+      "requires": [
+        "Empresa y Consumidor"
+      ]
+    },
+    {
+      "code": "HH2102",
+      "name": "Economía, Gobernanza y Relaciones de Poder",
+      "term": 6,
+      "credits": 3
+    },
+    {
+      "code": "CS4016",
+      "name": "Computación Gráfica",
+      "term": 7,
+      "credits": 4,
+      "requires": [
+        "Análisis y Diseño de Algoritmos",
+        "Óptica y Ondas"
+      ]
+    },
+    {
+      "code": "CS4052",
+      "name": "Computación Paralela y Distribuida",
+      "term": 7,
+      "credits": 4,
+      "requires": [
+        "Análisis y Diseño de Algoritmos"
+      ]
+    },
+    {
+      "code": "CS4053",
+      "name": "Interacción Humano Computador",
+      "term": 7,
+      "credits": 4,
+      "requires": [
+        "Programación II",
+        "Óptica y Ondas"
+      ]
+    },
+    {
+      "code": "CS4054",
+      "name": "Redes y Comunicaciones",
+      "term": 7,
+      "credits": 3,
+      "requires": [
+        "Sistemas Operativos"
+      ]
+    },
+    {
+      "label": "Electivo 1",
+      "kind": "elective",
+      "term": 7
+    },
+    {
+      "code": "CS4091",
+      "name": "Investigación en Computación",
+      "term": 8,
+      "credits": 3,
+      "requires": [
+        "Análisis y Diseño de Algoritmos"
+      ]
+    },
+    {
+      "code": "HH3101",
+      "name": "Arte y Tecnología",
+      "term": 8,
+      "credits": 3
+    },
+    {
+      "code": "PR4101",
+      "name": "Proyecto Preprofesional",
+      "term": 8,
+      "credits": 8,
+      "minCredits": 100
+    },
+    {
+      "code": "CS5055",
+      "name": "Internet de las Cosas",
+      "term": 9,
+      "credits": 4,
+      "requires": [
+        "Programación II",
+        "Arquitectura de Computadoras"
+      ]
+    },
+    {
+      "code": "CS5101",
+      "name": "Proyecto Final de Ciencia de la Computación I",
+      "term": 9,
+      "credits": 4,
+      "minCredits": 130
+    },
+    {
+      "label": "Electivo 2",
+      "kind": "elective",
+      "term": 9
+    },
+    {
+      "label": "Electivo 3",
+      "kind": "elective",
+      "term": 9
+    },
+    {
+      "code": "GI4101",
+      "name": "Evaluación Financiera de Proyectos",
+      "term": 9,
+      "credits": 3,
+      "requires": [
+        "Finanzas Empresariales"
+      ]
+    },
+    {
+      "code": "HH5101",
+      "name": "Ética y Tecnología",
+      "term": 9,
+      "credits": 3
+    },
+    {
+      "code": "CS5011",
+      "name": "Proyecto Final de Ciencia de la Computación II",
+      "term": 10,
+      "credits": 4,
+      "requires": [
+        "Proyecto Final de Ciencia de la Computación I"
+      ]
+    },
+    {
+      "label": "Electivo 4",
+      "kind": "elective",
+      "term": 10
+    },
+    {
+      "label": "Electivo 5",
+      "kind": "elective",
+      "term": 10
+    },
+    {
+      "label": "Electivo 6",
+      "kind": "elective",
+      "term": 10
+    },
+    {
+      "code": "GI5101",
+      "name": "Estrategia y Organizaciones",
+      "term": 10,
+      "credits": 3,
+      "requires": [
+        "Evaluación Financiera de Proyectos"
+      ]
+    }
+  ]
+}

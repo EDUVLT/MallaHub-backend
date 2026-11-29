@@ -1,0 +1,115 @@
+// Módulo academic: países, universidades, carreras, mallas y cursos.
+
+/// Código ISO 3166-1 alfa-2 (PE, CL, ...).
+model Country {
+  code         String       @id
+  name         String
+  universities University[]
+
+  @@map("country")
+}
+
+model University {
+  id          String    @id
+  slug        String    @unique
+  name        String
+  shortName   String?
+  countryCode String
+  country     Country   @relation(fields: [countryCode], references: [code])
+  website     String?
+  createdAt   DateTime  @default(now())
+  programs    Program[]
+  courses     Course[]
+
+  @@index([countryCode])
+  @@map("university")
+}
+
+/// Carrera de una universidad.
+model Program {
+  id           String       @id
+  universityId String
+  university   University   @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  slug         String
+  name         String
+  createdAt    DateTime     @default(now())
+  curricula    Curriculum[]
+
+  @@unique([universityId, slug])
+  @@map("program")
+}
+
+/// Malla curricular (una versión: 2021, 2025, ...).
+model Curriculum {
+  id        String             @id
+  programId String
+  program   Program            @relation(fields: [programId], references: [id], onDelete: Cascade)
+  slug      String
+  name      String
+  /// Año desde el que aplica.
+  validFrom Int?
+  /// official | community
+  origin    String             @default("community")
+  sourceUrl String?
+  /// draft | published
+  status    String             @default("draft")
+  notes     String?
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  entries   CurriculumCourse[]
+
+  @@unique([programId, slug])
+  @@map("curriculum")
+}
+
+/// Curso como concepto, independiente de las mallas en las que aparece.
+model Course {
+  id           String             @id
+  universityId String
+  university   University         @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  code         String?
+  name         String
+  description  String?
+  createdAt    DateTime           @default(now())
+  entries      CurriculumCourse[]
+
+  @@unique([universityId, code])
+  @@index([universityId, name])
+  @@map("course")
+}
+
+/// Aparición de un curso (o de un espacio de electivo) en una malla.
+model CurriculumCourse {
+  id              String                   @id
+  curriculumId    String
+  curriculum      Curriculum               @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
+  /// null en un espacio de electivo sin curso fijo.
+  courseId        String?
+  course          Course?                  @relation(fields: [courseId], references: [id])
+  /// Nombre del espacio de electivo ("Electivo 1"); null si hay curso.
+  label           String?
+  /// required | elective
+  kind            String
+  term            Int
+  credits         Int?
+  /// Créditos aprobados mínimos para llevarlo (además de los prerrequisitos).
+  minCredits      Int?
+  position        Int                      @default(0)
+  prerequisites   CurriculumPrerequisite[] @relation("entry")
+  requiredBy      CurriculumPrerequisite[] @relation("requires")
+
+  @@unique([curriculumId, courseId])
+  @@index([curriculumId, term])
+  @@map("curriculum_course")
+}
+
+model CurriculumPrerequisite {
+  entryId    String
+  entry      CurriculumCourse @relation("entry", fields: [entryId], references: [id], onDelete: Cascade)
+  requiresId String
+  requires   CurriculumCourse @relation("requires", fields: [requiresId], references: [id], onDelete: Cascade)
+
+  @@id([entryId, requiresId])
+  @@index([requiresId])
+  @@map("curriculum_prerequisite")
+}
