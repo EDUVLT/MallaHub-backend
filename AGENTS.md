@@ -97,3 +97,10 @@ Unit tests sit beside the code as `*.spec.ts` and e2e tests are in `test/` (`pnp
 - Historial (`moderation_entry`): cada decisión queda registrada; solo se agregan entradas. `seq` ordena las que comparten marca de tiempo.
 - Indicadores (`/api/moderation/summary`, 30 días): pendientes, reportes abiertos, tiempo promedio de revisión y de resolución.
 - Depende de resources (`ReviewResource`, `ResourceQueries`) y academic solo por sus `index.ts`.
+
+## Módulo planner (Fase 5)
+
+- `StudyPlan` (una por usuario y malla publicada): estado de cada entrada (`pending` | `in_progress` | `completed`) y período opcional ("2026-1"). Los pendientes sin período no se guardan.
+- **Solo existe si el estudiante activó la sincronización** en el frontend; sin ella, el plan vive en su navegador y la API no sabe nada. `DELETE` lo borra (dejar de sincronizar). Se borra en cascada con la cuenta o la malla.
+- `PUT /api/planner/plans/:curriculumId` reemplaza el plan completo con bloqueo optimista: `baseRevision: null` = activar (409 si ya existía, desde otro dispositivo); con número, 409 si cambió en otro dispositivo. El cliente decide qué versión conservar; el servidor nunca mezcla.
+- Valida contra la malla vía `AcademicQueries` (solo publicadas; entradas de esa malla).

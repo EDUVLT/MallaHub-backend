@@ -1,0 +1,34 @@
+/// Plan personal sobre una malla. Solo existe si el estudiante activó la sincronización;
+/// si la desactiva, se borra.
+model StudyPlan {
+  id           String           @id
+  userId       String
+  user         User             @relation("studyPlans", fields: [userId], references: [id], onDelete: Cascade)
+  curriculumId String
+  curriculum   Curriculum       @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
+  /// Sube con cada guardado; detecta cambios hechos desde otro dispositivo.
+  revision     Int
+  /// Cuándo se activó la sincronización.
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime
+  entries      StudyPlanEntry[]
+
+  @@unique([userId, curriculumId])
+  @@map("study_plan")
+}
+
+/// Estado de un curso en el plan. Los pendientes sin período no se guardan.
+model StudyPlanEntry {
+  planId  String
+  plan    StudyPlan        @relation(fields: [planId], references: [id], onDelete: Cascade)
+  entryId String
+  entry   CurriculumCourse @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  /// pending | in_progress | completed
+  status  String
+  /// "2026-1", "Verano"…
+  period  String?
+
+  @@id([planId, entryId])
+  @@index([entryId])
+  @@map("study_plan_entry")
+}

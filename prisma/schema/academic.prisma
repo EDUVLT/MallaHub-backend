@@ -41,22 +41,23 @@ model Program {
 
 /// Malla curricular (una versión: 2021, 2025, ...).
 model Curriculum {
-  id        String             @id
-  programId String
-  program   Program            @relation(fields: [programId], references: [id], onDelete: Cascade)
-  slug      String
-  name      String
+  id         String             @id
+  programId  String
+  program    Program            @relation(fields: [programId], references: [id], onDelete: Cascade)
+  slug       String
+  name       String
   /// Año desde el que aplica.
-  validFrom Int?
+  validFrom  Int?
   /// official | community
-  origin    String             @default("community")
-  sourceUrl String?
+  origin     String             @default("community")
+  sourceUrl  String?
   /// draft | published
-  status    String             @default("draft")
-  notes     String?
-  createdAt DateTime           @default(now())
-  updatedAt DateTime           @updatedAt
-  entries   CurriculumCourse[]
+  status     String             @default("draft")
+  notes      String?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  entries    CurriculumCourse[]
+  studyPlans StudyPlan[]
 
   @@unique([programId, slug])
   @@map("curriculum")
@@ -98,6 +99,7 @@ model CurriculumCourse {
   position      Int                      @default(0)
   prerequisites CurriculumPrerequisite[] @relation("entry")
   requiredBy    CurriculumPrerequisite[] @relation("requires")
+  planEntries   StudyPlanEntry[]
 
   @@unique([curriculumId, courseId])
   @@index([curriculumId, term])

@@ -8,6 +8,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { AcademicModule } from './modules/academic/index.js';
 import { IdentityModule } from './modules/identity/index.js';
 import { ModerationModule } from './modules/moderation/index.js';
+import { PlannerModule } from './modules/planner/index.js';
 import { ResourcesModule } from './modules/resources/index.js';
 import type { Env } from './shared/infrastructure/config/env.js';
 import { HealthModule } from './shared/infrastructure/health/health.module.js';
@@ -52,6 +53,7 @@ import { createStorageOptions } from './shared/infrastructure/storage/storage.co
     AcademicModule,
     ResourcesModule,
     ModerationModule,
+    PlannerModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
