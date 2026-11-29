@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type {
   CourseView,
   CurriculumView,
+  SearchResults,
   UniversitySummary,
 } from '../../application/ports/academic-queries.js';
 import {
@@ -114,6 +115,49 @@ export const courseView = z
   })
   .meta({ id: 'CourseView' });
 
+const universityRef = z.object({
+  slug: z.string(),
+  name: z.string(),
+  shortName: z.string().nullable(),
+});
+
+export const searchResults = z
+  .object({
+    universities: z.array(
+      universityRef.extend({
+        country: z.object({ code: z.string(), name: z.string() }),
+      }),
+    ),
+    programs: z.array(
+      z.object({
+        slug: z.string(),
+        name: z.string(),
+        university: universityRef,
+        curriculum: z.object({
+          slug: z.string(),
+          name: z.string(),
+          origin: z.enum(CURRICULUM_ORIGINS),
+        }),
+      }),
+    ),
+    courses: z.array(
+      z.object({
+        id: z.string(),
+        code: z.string().nullable(),
+        name: z.string(),
+        university: universityRef,
+      }),
+    ),
+  })
+  .meta({ id: 'SearchResults' });
+
+/** Parámetros de búsqueda: al menos 2 caracteres para no devolver todo el catálogo. */
+export const searchQuery = z.object({
+  q: z.string().trim().min(2).max(80),
+  country: z.string().trim().length(2).toUpperCase().optional(),
+  university: z.string().trim().min(1).max(80).optional(),
+});
+
 export const countryList = z
   .array(z.object({ code: z.string(), name: z.string() }))
   .meta({ id: 'CountryList' });
@@ -134,6 +178,7 @@ export type _Contracts = [
   >,
   Assert<CurriculumView extends z.infer<typeof curriculumView> ? true : false>,
   Assert<CourseView extends z.infer<typeof courseView> ? true : false>,
+  Assert<SearchResults extends z.infer<typeof searchResults> ? true : false>,
 ];
 
 /* ── Peticiones (admin) ───────────────────────────────────────────────── */

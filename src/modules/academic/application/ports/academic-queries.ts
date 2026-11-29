@@ -99,7 +99,38 @@ export interface CurriculumRef {
   curriculum: string;
 }
 
+export interface SearchFilters {
+  /** Texto libre: nombre o sigla de universidad, nombre de carrera, nombre o código de curso. */
+  q: string;
+  /** Código ISO del país (PE). */
+  country?: string;
+  /** Slug de la universidad. */
+  university?: string;
+}
+
+type UniversityRef = { slug: string; name: string; shortName: string | null };
+
+/** Resultados agrupados; solo incluye lo que aparece en mallas publicadas. */
+export interface SearchResults {
+  universities: (UniversityRef & { country: { code: string; name: string } })[];
+  programs: {
+    slug: string;
+    name: string;
+    university: UniversityRef;
+    /** Malla publicada más reciente de la carrera. */
+    curriculum: { slug: string; name: string; origin: CurriculumOrigin };
+  }[];
+  courses: {
+    id: string;
+    code: string | null;
+    name: string;
+    university: UniversityRef;
+  }[];
+}
+
 export abstract class AcademicQueries {
+  /** Búsqueda pública; ignora mayúsculas y tildes. */
+  abstract search(filters: SearchFilters): Promise<SearchResults>;
   abstract listCountries(): Promise<{ code: string; name: string }[]>;
   /** Público: solo mallas publicadas. Admin: también borradores. */
   abstract listUniversities(opts: {

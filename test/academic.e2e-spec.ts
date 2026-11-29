@@ -254,4 +254,51 @@ describe('Academic (e2e)', () => {
     expect(view.body.entries).toHaveLength(1);
     expect(view.body.entries[0].prerequisites).toEqual([]);
   });
+
+  it('busca universidades, carreras y cursos publicados sin distinguir tildes', async () => {
+    const slug = `u${unique()}`;
+    const data = sample(slug);
+    data.curriculum.publish = true;
+    data.courses.push({ name: 'Teoría de Grafos', code: 'MA2001', term: 3 });
+    await app.get(ImportCurriculum).execute(data);
+    // Una malla en borrador de otra universidad no debe aparecer.
+    const draft = sample(`u${unique()}`);
+    draft.courses.push({ name: 'Teoría Oculta', term: 3 });
+    await app.get(ImportCurriculum).execute(draft);
+
+    const search = (query: Record<string, string>) =>
+      http().get('/api/academic/search').query(query);
+
+    const byName = await search({ q: 'teoria', university: slug });
+    expect(byName.status).toBe(200);
+    expect(byName.body.courses.map((c: { name: string }) => c.name)).toEqual([
+      'Teoría de Grafos',
+    ]);
+    expect(byName.body.courses[0].university.slug).toBe(slug);
+
+    const byCode = await search({ q: 'ma2001', university: slug });
+    expect(byCode.body.courses).toHaveLength(1);
+
+    const program = await search({ q: 'COMPUTACION', university: slug });
+    expect(program.body.programs).toEqual([
+      expect.objectContaining({
+        name: 'Ciencia de la Computación',
+        curriculum: expect.objectContaining({ slug: '2021' }),
+      }),
+    ]);
+
+    const uni = await search({ q: slug, country: 'pe' });
+    expect(uni.body.universities.map((u: { slug: string }) => u.slug)).toEqual([
+      slug,
+    ]);
+
+    const hidden = await search({ q: 'teoria oculta' });
+    expect(hidden.body.courses).toEqual([]);
+
+    // Los comodines de LIKE se tratan como texto.
+    const wildcard = await search({ q: '%%', university: slug });
+    expect(wildcard.body.courses).toEqual([]);
+
+    expect((await search({ q: 'a' })).status).toBe(400);
+  });
 });

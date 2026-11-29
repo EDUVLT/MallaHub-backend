@@ -5,8 +5,11 @@ import type {
   CourseView,
   CurriculumRef,
   CurriculumView,
+  SearchFilters,
+  SearchResults,
   UniversitySummary,
 } from '../../application/ports/academic-queries.js';
+import { searchAcademic } from './prisma-academic.search.js';
 import type {
   CurriculumOrigin,
   CurriculumStatus,
@@ -38,6 +41,10 @@ const CURRICULUM_VIEW_INCLUDE = {
 
 export class PrismaAcademicQueries implements AcademicQueries {
   constructor(private readonly prisma: PrismaService) {}
+
+  search(filters: SearchFilters): Promise<SearchResults> {
+    return searchAcademic(this.prisma, filters);
+  }
 
   listCountries() {
     return this.prisma.country.findMany({ orderBy: { name: 'asc' } });

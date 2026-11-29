@@ -1,4 +1,5 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
+import type { z } from 'zod';
 import { ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Public } from '../../../identity/index.js';
 import { AcademicQueries } from '../../application/ports/academic-queries.js';
@@ -9,6 +10,8 @@ import {
 import {
   courseView,
   curriculumView,
+  searchQuery,
+  searchResults,
   universityList,
 } from './academic.schemas.js';
 
@@ -18,6 +21,13 @@ import {
 @Controller('academic')
 export class ExplorerController {
   constructor(private readonly queries: AcademicQueries) {}
+
+  /** Busca universidades, carreras y cursos de mallas publicadas (sin distinguir tildes). */
+  @Get('search')
+  @ApiOkResponse({ standardSchema: searchResults })
+  search(@Query({ schema: searchQuery }) query: z.infer<typeof searchQuery>) {
+    return this.queries.search(query);
+  }
 
   /** Universidades con sus carreras y mallas publicadas. */
   @Get('universities')
