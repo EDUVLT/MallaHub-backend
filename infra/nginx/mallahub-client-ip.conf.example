@@ -1,0 +1,15 @@
+# /etc/nginx/conf.d/mallahub-client-ip.conf  (contexto http; NO subir el secreto al repositorio)
+#
+# El frontend en Vercel reenvía /api/* a esta API, así que la conexión llega desde una IP
+# de Vercel. Vercel manda la IP real del usuario en `x-vercel-forwarded-for`, pero cualquiera
+# podría falsificar ese header llamando a la API directamente. Por eso solo se usa cuando la
+# petición trae el secreto compartido que agrega proxy.ts del frontend (MALLAHUB_PROXY_SECRET
+# en Vercel). En cualquier otro caso se usa la IP de la conexión (CF-Connecting-IP).
+#
+# Generar el secreto:  openssl rand -hex 16   (32 caracteres: uno más largo no cabe en el
+# map_hash_bucket_size por defecto de nginx)
+
+map $http_x_mallahub_proxy $mallahub_client_ip {
+    "REEMPLAZA-CON-EL-SECRETO"  $http_x_vercel_forwarded_for;
+    default                     $remote_addr;
+}

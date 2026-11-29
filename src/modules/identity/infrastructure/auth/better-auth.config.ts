@@ -108,6 +108,9 @@ export function createAuth(deps: AuthDeps) {
     },
 
     advanced: {
+      // Nginx reescribe X-Forwarded-For con la IP real del usuario (infra/nginx), también
+      // cuando la petición llega reenviada desde Vercel. Los límites de intentos usan esa IP.
+      ipAddress: { ipAddressHeaders: ['x-forwarded-for'] },
       cookiePrefix: 'mallahub',
       useSecureCookies: deps.production,
     },
