@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copia de seguridad diaria de MallaHub: base de datos + archivos subidos.
-# Cron sugerido (root):  15 4 * * *  /srv/mallahub/app/infra/backup/backup.sh >> /var/log/mallahub-backup.log 2>&1
+# Cron sugerido (root):  15 4 * * *  /srv/mallahub/app/backup.sh >> /var/log/mallahub-backup.log 2>&1
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/srv/mallahub/app}"

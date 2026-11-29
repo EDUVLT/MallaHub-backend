@@ -61,6 +61,20 @@ docker compose -f docker-compose.prod.yml up -d api
 
 Para volver a una versión anterior, fija `API_TAG=<sha>` en `.env` y repite.
 
+## Cambiar la URL pública de la API
+
+El frontend llama a la API a través de los *rewrites* de Next.js (`/api/*` → `API_URL`), así que el
+navegador solo ve el dominio del frontend: las cookies de sesión no dependen de la URL de la API.
+
+1. En Cloudflare Zero Trust → Tunnels, cambia (o agrega) el *public hostname* al nuevo dominio,
+   apuntando a `http://127.0.0.1:8091`.
+2. En Vercel, actualiza `API_URL` del proyecto del frontend y vuelve a desplegarlo.
+3. Comprueba: `curl https://<nueva-url>/api/health/live`.
+
+Si lo que cambia es el dominio **del frontend**, además actualiza `BETTER_AUTH_URL` y `CORS_ORIGINS`
+en `/srv/mallahub/app/.env` y reinicia con `docker compose -f docker-compose.prod.yml up -d api`.
+Las sesiones abiertas se pierden (las cookies eran del dominio anterior); las cuentas no.
+
 ## Recursos
 
 `db` y `api` tienen un límite de 512 MB cada uno y `tunnel` de 128 MB. El servidor es compartido con otros proyectos; revisar `docker stats` después del lanzamiento.
