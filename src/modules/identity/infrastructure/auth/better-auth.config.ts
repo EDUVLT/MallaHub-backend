@@ -4,6 +4,7 @@ import { admin as adminPlugin, emailOTP } from 'better-auth/plugins';
 import type { PrismaClient } from '../../../../generated/prisma/client.js';
 import type { MailSender } from '../../../../shared/application/ports/mail-sender.js';
 import { otpEmail } from './auth-emails.js';
+import { EmailDeliveryFailures } from './email-delivery.js';
 import { ac, roles } from './roles.js';
 
 export const OTP_MINUTES = 10;
@@ -27,6 +28,8 @@ export interface AuthDeps {
  * - Roles user / moderator / admin (plugin admin).
  */
 export function createAuth(deps: AuthDeps) {
+  const deliveryFailures = new EmailDeliveryFailures();
+
   return betterAuth({
     appName: 'MallaHub',
     baseURL: deps.baseURL,
@@ -59,7 +62,13 @@ export function createAuth(deps: AuthDeps) {
         // El plugin no debe crear cuentas al pedir un código de ingreso.
         disableSignUp: true,
         async sendVerificationOTP({ email, otp, type }) {
-          await deps.mail.send(otpEmail(email, otp, type, OTP_MINUTES));
+          try {
+            await deps.mail.send(otpEmail(email, otp, type, OTP_MINUTES));
+          } catch {
+            // El adaptador de correo ya registró el error; aquí solo se marca para
+            // que la respuesta lo refleje (ver EmailDeliveryFailures).
+            deliveryFailures.markFailed(email);
+          }
         },
       }),
       adminPlugin({
@@ -69,6 +78,8 @@ export function createAuth(deps: AuthDeps) {
         adminRoles: ['admin'],
       }),
     ],
+
+    hooks: { after: deliveryFailures.afterHook },
 
     databaseHooks: {
       user: {

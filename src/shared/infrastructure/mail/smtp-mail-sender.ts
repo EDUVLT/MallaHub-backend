@@ -37,13 +37,21 @@ export class SmtpMailSender extends MailSender implements OnModuleDestroy {
   }
 
   async send(message: MailMessage): Promise<void> {
-    await this.transporter.sendMail({
-      from: this.options.from,
-      to: message.to,
-      subject: message.subject,
-      text: message.text,
-      html: message.html,
-    });
+    try {
+      await this.transporter.sendMail({
+        from: this.options.from,
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+      });
+    } catch (error) {
+      this.logger.error(
+        { to: message.to, subject: message.subject, err: error },
+        'No se pudo enviar el correo',
+      );
+      throw error;
+    }
     this.logger.log(
       { to: message.to, subject: message.subject },
       'Correo enviado',

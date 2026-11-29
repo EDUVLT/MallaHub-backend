@@ -10,8 +10,13 @@ import { configureHttpApp } from '../../src/shared/infrastructure/http/configure
 /** Guarda los correos en memoria para que los tests lean los códigos enviados. */
 export class CapturingMailSender extends MailSender {
   readonly sent: MailMessage[] = [];
+  /** Destinatarios para los que el próximo envío falla (simula un SMTP caído). */
+  readonly failNextFor = new Set<string>();
 
   async send(message: MailMessage): Promise<void> {
+    if (this.failNextFor.delete(message.to)) {
+      throw new Error('SMTP no disponible (simulado)');
+    }
     this.sent.push(message);
   }
 

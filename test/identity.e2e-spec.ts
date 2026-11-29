@@ -123,6 +123,37 @@ describe('Identity (e2e)', () => {
     expect(me.body.role).toBe('user');
   });
 
+  it('si el correo no sale, el registro lo dice (503) y reenviar el código funciona', async () => {
+    const email = `sol-${unique()}@utec.edu.pe`;
+    mail.failNextFor.add(email);
+
+    const res = await signUp(email);
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe('EMAIL_DELIVERY_FAILED');
+    expect(mail.sent.some((m) => m.to === email)).toBe(false);
+
+    // La cuenta quedó creada: basta pedir el código otra vez.
+    const resend = await http()
+      .post('/api/auth/email-otp/send-verification-otp')
+      .set('Origin', ORIGIN)
+      .send({ email, type: 'email-verification' });
+    expect(resend.status).toBe(200);
+    expect((await verify(email)).status).toBe(200);
+  });
+
+  it('reenviar el código también avisa si el correo no sale', async () => {
+    const email = `leo-${unique()}@utec.edu.pe`;
+    await signUp(email);
+    mail.failNextFor.add(email);
+
+    const resend = await http()
+      .post('/api/auth/email-otp/send-verification-otp')
+      .set('Origin', ORIGIN)
+      .send({ email, type: 'email-verification' });
+    expect(resend.status).toBe(503);
+    expect(resend.body.code).toBe('EMAIL_DELIVERY_FAILED');
+  });
+
   it('/api/me exige sesión', async () => {
     const res = await http().get('/api/me');
     expect(res.status).toBe(401);
