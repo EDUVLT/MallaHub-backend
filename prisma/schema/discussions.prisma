@@ -1,0 +1,47 @@
+/// Tema de debate de un curso (módulo discussions). Se publica al instante.
+model DiscussionThread {
+  id             String            @id
+  courseId       String
+  course         Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// Si la cuenta se elimina, el tema queda sin autor registrado.
+  authorId       String?
+  author         User?             @relation("discussionThreads", fields: [authorId], references: [id], onDelete: SetNull)
+  title          String
+  body           String
+  /// visible | deleted (por su autor) | removed (por moderación)
+  status         String
+  /// Quien lo retiró (moderación); null si lo borró su autor.
+  removedById    String?
+  removedAt      DateTime?
+  removalNote    String?
+  /// Fecha del último mensaje (tema o respuesta): ordena la lista.
+  lastActivityAt DateTime
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  replies        DiscussionReply[]
+
+  @@index([courseId, status, lastActivityAt])
+  @@index([authorId])
+  @@map("discussion_thread")
+}
+
+/// Respuesta a un tema. Planas: no se responde a una respuesta.
+model DiscussionReply {
+  id          String           @id
+  threadId    String
+  thread      DiscussionThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  authorId    String?
+  author      User?            @relation("discussionReplies", fields: [authorId], references: [id], onDelete: SetNull)
+  body        String
+  /// visible | deleted | removed
+  status      String
+  removedById String?
+  removedAt   DateTime?
+  removalNote String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([threadId, createdAt])
+  @@index([authorId])
+  @@map("discussion_reply")
+}

@@ -6,6 +6,7 @@ import { StorageModule } from '@nestjs/storage';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { AcademicModule } from './modules/academic/index.js';
+import { DiscussionsModule } from './modules/discussions/index.js';
 import { IdentityModule } from './modules/identity/index.js';
 import { ModerationModule } from './modules/moderation/index.js';
 import { PlannerModule } from './modules/planner/index.js';
@@ -52,6 +53,7 @@ import { createStorageOptions } from './shared/infrastructure/storage/storage.co
     IdentityModule,
     AcademicModule,
     ResourcesModule,
+    DiscussionsModule,
     ModerationModule,
     PlannerModule,
   ],

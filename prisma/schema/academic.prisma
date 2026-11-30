@@ -74,6 +74,7 @@ model Course {
   createdAt    DateTime           @default(now())
   entries      CurriculumCourse[]
   resources    Resource[]
+  threads      DiscussionThread[]
 
   @@unique([universityId, code])
   @@index([universityId, name])

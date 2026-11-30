@@ -4,11 +4,17 @@ import { IdGenerator } from '../../shared/domain/id-generator.js';
 import { PrismaService } from '../../shared/infrastructure/prisma/prisma.service.js';
 import { AcademicCoreModule, AcademicQueries } from '../academic/index.js';
 import {
+  DiscussionQueries,
+  DiscussionsCoreModule,
+  RemovePost,
+} from '../discussions/index.js';
+import {
   ResourceQueries,
   ResourcesCoreModule,
   ReviewResource,
 } from '../resources/index.js';
 import {
+  DiscussionDecisions,
   ReportTargets,
   ResourceDecisions,
 } from './application/ports/external.js';
@@ -27,6 +33,7 @@ import {
 } from './domain/ports/moderation.ports.js';
 import {
   AcademicResourceTargets,
+  DiscussionModuleDecisions,
   ResourceModuleDecisions,
 } from './infrastructure/bridges/module-bridges.js';
 import {
@@ -37,7 +44,7 @@ import {
 
 /** Núcleo del módulo moderation: puertos → adaptadores y casos de uso. */
 @Module({
-  imports: [AcademicCoreModule, ResourcesCoreModule],
+  imports: [AcademicCoreModule, ResourcesCoreModule, DiscussionsCoreModule],
   providers: [
     // Puertos → adaptadores
     {
@@ -58,9 +65,17 @@ import {
     },
     {
       provide: ReportTargets,
-      inject: [AcademicQueries, ResourceQueries],
-      useFactory: (academic: AcademicQueries, resources: ResourceQueries) =>
-        new AcademicResourceTargets(academic, resources),
+      inject: [AcademicQueries, ResourceQueries, DiscussionQueries],
+      useFactory: (
+        academic: AcademicQueries,
+        resources: ResourceQueries,
+        discussions: DiscussionQueries,
+      ) => new AcademicResourceTargets(academic, resources, discussions),
+    },
+    {
+      provide: DiscussionDecisions,
+      inject: [RemovePost],
+      useFactory: (posts: RemovePost) => new DiscussionModuleDecisions(posts),
     },
     {
       provide: ResourceDecisions,
@@ -84,6 +99,7 @@ import {
       inject: [
         ReportRepository,
         ResourceDecisions,
+        DiscussionDecisions,
         ModerationLog,
         IdGenerator,
         Clock,
@@ -91,10 +107,11 @@ import {
       useFactory: (
         reports: ReportRepository,
         decisions: ResourceDecisions,
+        discussions: DiscussionDecisions,
         log: ModerationLog,
         ids: IdGenerator,
         clock: Clock,
-      ) => new ResolveReport(reports, decisions, log, ids, clock),
+      ) => new ResolveReport(reports, decisions, discussions, log, ids, clock),
     },
     {
       provide: ModerateResource,

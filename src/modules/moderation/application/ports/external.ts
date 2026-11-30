@@ -1,5 +1,8 @@
 import type { ReportTarget } from '../../domain/model/report.js';
 
+/** Mensajes de los debates (los aplica el módulo discussions). */
+export type PostTarget = Extract<ReportTarget, 'thread' | 'reply'>;
+
 /** Lo reportable, visto desde moderación. */
 export interface TargetInfo {
   label: string;
@@ -28,4 +31,15 @@ export abstract class ResourceDecisions {
   ): Promise<TargetInfo | null>;
   abstract restore(moderatorId: string, id: string): Promise<TargetInfo>;
   abstract countPending(): Promise<number>;
+}
+
+/** Retiro de mensajes de los debates. */
+export abstract class DiscussionDecisions {
+  /** Devuelve null si ya no estaba publicado. */
+  abstract remove(
+    moderatorId: string,
+    type: PostTarget,
+    id: string,
+    note: string | null,
+  ): Promise<TargetInfo | null>;
 }

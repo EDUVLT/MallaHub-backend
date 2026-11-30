@@ -3,8 +3,16 @@ import {
   InvalidReportStateError,
 } from '../errors/moderation.errors.js';
 
-/** Qué se puede reportar: un recurso o información académica incorrecta. */
-export const REPORT_TARGETS = ['resource', 'course', 'curriculum'] as const;
+/** Qué se puede reportar: un recurso, información académica incorrecta o un mensaje. */
+export const REPORT_TARGETS = [
+  'resource',
+  'course',
+  'curriculum',
+  /** Tema de debate de un curso. */
+  'thread',
+  /** Respuesta en un debate. */
+  'reply',
+] as const;
 export type ReportTarget = (typeof REPORT_TARGETS)[number];
 
 export const REPORT_REASONS = [
@@ -22,12 +30,32 @@ export const REPORT_REASONS = [
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
-/** Motivos que solo tienen sentido para un recurso (archivo). */
-const RESOURCE_ONLY: ReadonlySet<ReportReason> = new Set([
-  'copyright',
-  'personal_data',
-  'broken_file',
-  'inappropriate',
+/** Motivos válidos por tipo: un curso o una malla solo pueden tener datos incorrectos. */
+const REASONS_FOR: Record<ReportTarget, ReadonlySet<ReportReason>> = {
+  resource: new Set(REPORT_REASONS),
+  course: new Set(['wrong_info', 'other']),
+  curriculum: new Set(['wrong_info', 'other']),
+  thread: new Set([
+    'inappropriate',
+    'personal_data',
+    'copyright',
+    'wrong_info',
+    'other',
+  ]),
+  reply: new Set([
+    'inappropriate',
+    'personal_data',
+    'copyright',
+    'wrong_info',
+    'other',
+  ]),
+};
+
+/** Lo que se puede retirar tras un reporte (cursos y mallas se corrigen, no se retiran). */
+const WITHDRAWABLE: ReadonlySet<ReportTarget> = new Set([
+  'resource',
+  'thread',
+  'reply',
 ]);
 
 export const REPORT_OUTCOMES = [
@@ -86,9 +114,11 @@ export class Report {
     if (!REPORT_REASONS.includes(input.reason)) {
       throw new InvalidReportError('Motivo no válido');
     }
-    if (input.target.type !== 'resource' && RESOURCE_ONLY.has(input.reason)) {
+    if (!REASONS_FOR[input.target.type].has(input.reason)) {
       throw new InvalidReportError(
-        'Ese motivo solo aplica a recursos; para cursos y mallas usa «información incorrecta»',
+        input.target.type === 'course' || input.target.type === 'curriculum'
+          ? 'Ese motivo solo aplica a recursos; para cursos y mallas usa «información incorrecta»'
+          : 'Ese motivo no aplica a un mensaje',
       );
     }
     const details = (input.details ?? '').trim().replace(/\s+/g, ' ');
@@ -159,8 +189,10 @@ export class Report {
     if (!REPORT_OUTCOMES.includes(outcome)) {
       throw new InvalidReportError('Resultado no válido');
     }
-    if (outcome === 'withdrawn' && this.props.targetType !== 'resource') {
-      throw new InvalidReportError('Solo se retiran recursos');
+    if (outcome === 'withdrawn' && !WITHDRAWABLE.has(this.props.targetType)) {
+      throw new InvalidReportError(
+        'Solo se retiran recursos y mensajes; cursos y mallas se corrigen',
+      );
     }
     const clean = note?.trim().replace(/\s+/g, ' ') || null;
     if (clean && clean.length > 1000) {

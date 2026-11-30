@@ -6,6 +6,9 @@ export const MODERATION_ACTIONS = [
   'resource.rejected',
   'resource.withdrawn',
   'resource.restored',
+  /** Tema o respuesta de un debate retirado tras un reporte. */
+  'thread.removed',
+  'reply.removed',
   'report.resolved',
 ] as const;
 export type ModerationAction = (typeof MODERATION_ACTIONS)[number];

@@ -60,7 +60,16 @@ describe('Report', () => {
       reason: 'wrong_info',
     });
     expect(() => course.resolve('mod', 'withdrawn', null, now)).toThrow(
-      /Solo se retiran recursos/,
+      /cursos y mallas se corrigen/,
     );
+  });
+
+  it('un mensaje de un debate se reporta con motivos de mensaje y se retira', () => {
+    const message = (reason: NewReport['reason']) =>
+      make({ target: { ...resource, type: 'reply' }, reason });
+    expect(() => message('broken_file')).toThrow(/no aplica a un mensaje/);
+    const report = message('inappropriate');
+    report.resolve('mod', 'withdrawn', 'Insultos', now);
+    expect(report.status).toBe('resolved');
   });
 });

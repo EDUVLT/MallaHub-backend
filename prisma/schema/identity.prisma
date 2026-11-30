@@ -24,6 +24,8 @@ model User {
   reports             Report[]             @relation("reports")
   moderationEntries   ModerationEntry[]    @relation("moderationEntries")
   studyPlans          StudyPlan[]          @relation("studyPlans")
+  discussionThreads   DiscussionThread[]   @relation("discussionThreads")
+  discussionReplies   DiscussionReply[]    @relation("discussionReplies")
 
   @@unique([email])
   @@map("user")

@@ -16,7 +16,7 @@ API de **MallaHub**, primer proyecto de EDUVLT. La propuesta completa está en e
 
 ```text
 src/
-├── modules/<contexto>/            # un bounded context: identity, academic, resources, moderation, planner
+├── modules/<contexto>/            # un bounded context: identity, academic, resources, discussions, moderation, planner
 │   ├── domain/                    # entidades, value objects, reglas, errores, puertos de repositorio
 │   ├── application/use-cases/     # casos de uso: clases planas que reciben puertos por constructor
 │   ├── infrastructure/            # adaptadores salientes (Prisma, Better Auth, servicios externos)
@@ -96,13 +96,23 @@ Unit tests sit beside the code as `*.spec.ts` and e2e tests are in `test/` (`pnp
 - Limpieza (`@nestjs/schedule`, cada hora): borra subidas sin confirmar de más de 2 h y archivos que ya no pertenecen a ningún recurso.
 - Estados: `uploading` → `pending` → `approved` / `rejected`; `approved`/`pending` → `withdrawn` (retiro, reversible). Las decisiones las expone el módulo moderation.
 
+## Módulo discussions (debates)
+
+- Debates por curso: `Thread` (tema: título + mensaje) y `Reply` (respuestas **planas**, sin anidar ni votos). Reglas comunes en `domain/model/post.ts`.
+- Leer es público. Escriben (temas y respuestas) solo estudiantes verificados, moderadores y admins (`canPost`, mismo criterio que aportar recursos). Solo sobre cursos de mallas publicadas.
+- Se publica **al instante**; moderación actúa después, por reportes. Límite de escritura: 20 mensajes cada 10 min.
+- Estados: `visible` → `deleted` (su autor lo borra) o `removed` (moderación lo retira tras un reporte). Un tema no visible desaparece de la lista y su página da 404; una respuesta no visible conserva su lugar sin texto ni autor.
+- `lastActivityAt` ordena la lista: lo actualiza cada respuesta.
+- API: `GET /api/discussions?courseId=`, `POST /api/discussions`, `GET /api/discussions/:id` (`isMine` marca lo que quien mira puede borrar), `POST /api/discussions/:id/replies`, `DELETE /api/discussions/:id`, `DELETE /api/discussions/replies/:id`.
+- Expone `DiscussionQueries` y `RemovePost` a moderation; no depende de moderation.
+
 ## Módulo moderation (Fase 4)
 
-- Reportes (`Report`, `domain/model/report.ts`): `POST /api/reports` con o sin sesión (un docente sin cuenta puede pedir un retiro y dejar un correo de contacto, que solo ve moderación). Límite propio: 5 por hora por IP. Solo lo público es reportable: recursos publicados, cursos y mallas publicadas. Motivos de archivo (derechos, datos personales, archivo roto, inapropiado) solo para recursos.
-- Panel `/api/moderation/*` (`@Roles(['moderator', 'admin'])`): cola de pendientes, aprobar/rechazar/retirar/restaurar recursos, reportes abiertos y resolverlos (`withdrawn` retira el recurso; `corrected`; `dismissed`), junto con los demás abiertos sobre lo mismo.
+- Reportes (`Report`, `domain/model/report.ts`): `POST /api/reports` con o sin sesión (un docente sin cuenta puede pedir un retiro y dejar un correo de contacto, que solo ve moderación). Límite propio: 5 por hora por IP. Solo lo público es reportable: recursos publicados, cursos y mallas publicadas, y temas y respuestas visibles de los debates. Motivos por tipo (`REASONS_FOR`): cursos y mallas solo «información incorrecta» u «otro»; los mensajes, todo salvo «archivo roto».
+- Panel `/api/moderation/*` (`@Roles(['moderator', 'admin'])`): cola de pendientes, aprobar/rechazar/retirar/restaurar recursos, reportes abiertos y resolverlos (`withdrawn` retira el recurso o el mensaje; `corrected`; `dismissed`), junto con los demás abiertos sobre lo mismo.
 - Historial (`moderation_entry`): cada decisión queda registrada; solo se agregan entradas. `seq` ordena las que comparten marca de tiempo.
 - Indicadores (`/api/moderation/summary`, 30 días): pendientes, reportes abiertos, tiempo promedio de revisión y de resolución.
-- Depende de resources (`ReviewResource`, `ResourceQueries`) y academic solo por sus `index.ts`.
+- Depende de resources (`ReviewResource`, `ResourceQueries`), discussions (`DiscussionQueries`, `RemovePost`) y academic solo por sus `index.ts`.
 
 ## Módulo planner (Fase 5)
 

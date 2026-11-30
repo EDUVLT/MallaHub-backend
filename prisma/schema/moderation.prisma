@@ -1,7 +1,7 @@
 /// Reporte de un recurso o de información académica incorrecta (módulo moderation).
 model Report {
   id             String    @id
-  /// resource | course | curriculum (sin FK: el objetivo puede ser de varios tipos)
+  /// resource | course | curriculum | thread | reply (sin FK: el objetivo puede ser de varios tipos)
   targetType     String
   targetId       String
   /// Instantánea de lo reportado: nombre y ruta en la web.
@@ -38,7 +38,7 @@ model ModerationEntry {
   /// Si la cuenta se elimina, la entrada se conserva sin autor.
   actorId     String?
   actor       User?    @relation("moderationEntries", fields: [actorId], references: [id], onDelete: SetNull)
-  /// resource.approved | resource.rejected | resource.withdrawn | resource.restored | report.resolved
+  /// resource.approved | resource.rejected | resource.withdrawn | resource.restored | thread.removed | reply.removed | report.resolved
   action      String
   targetType  String
   targetId    String

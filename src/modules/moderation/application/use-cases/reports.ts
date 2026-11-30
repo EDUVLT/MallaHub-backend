@@ -16,7 +16,11 @@ import type {
   ModerationLog,
   ReportRepository,
 } from '../../domain/ports/moderation.ports.js';
-import type { ReportTargets, ResourceDecisions } from '../ports/external.js';
+import type {
+  DiscussionDecisions,
+  ReportTargets,
+  ResourceDecisions,
+} from '../ports/external.js';
 
 export interface SubmitReportInput {
   targetType: ReportTarget;
@@ -74,6 +78,7 @@ export class ResolveReport {
   constructor(
     private readonly reports: ReportRepository,
     private readonly decisions: ResourceDecisions,
+    private readonly discussions: DiscussionDecisions,
     private readonly log: ModerationLog,
     private readonly ids: IdGenerator,
     private readonly clock: Clock,
@@ -106,12 +111,23 @@ export class ResolveReport {
     });
 
     if (outcome === 'withdrawn') {
-      const withdrawn = await this.decisions.withdraw(
-        moderatorId,
-        report.targetId,
-        note?.trim() || 'Retirado tras un reporte',
-      );
-      if (withdrawn) await this.log.append(entry('resource.withdrawn', note));
+      const type = report.targetType;
+      if (type === 'thread' || type === 'reply') {
+        const removed = await this.discussions.remove(
+          moderatorId,
+          type,
+          report.targetId,
+          note?.trim() || null,
+        );
+        if (removed) await this.log.append(entry(`${type}.removed`, note));
+      } else {
+        const withdrawn = await this.decisions.withdraw(
+          moderatorId,
+          report.targetId,
+          note?.trim() || 'Retirado tras un reporte',
+        );
+        if (withdrawn) await this.log.append(entry('resource.withdrawn', note));
+      }
     }
 
     const others = (
