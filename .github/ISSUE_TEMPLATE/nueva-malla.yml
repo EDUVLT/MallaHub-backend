@@ -1,0 +1,71 @@
+name: Nueva malla
+description: Pide o aporta la malla de una carrera que todavía no está en MallaHub.
+title: "Nueva malla: <universidad> · <carrera> · <año>"
+labels: ["nueva-malla"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por ayudar a que más estudiantes encuentren su malla.
+
+        Hay dos formas de aportarla:
+
+        1. **Tú haces el PR.** Haz un fork, copia `data/curricula/utec-ciencia-de-la-computacion-2021.json` como ejemplo, crea el archivo de tu malla y abre un PR que mencione este issue.
+        2. **Nos pasas los datos.** Completa este formulario (o adjunta el documento) y el equipo arma el PR.
+
+        No incluyas notas, historiales ni datos personales: solo el plan de estudios.
+  - type: input
+    id: universidad
+    attributes:
+      label: Universidad
+      description: Nombre completo y siglas, si tiene.
+      placeholder: Universidad de Ingeniería y Tecnología (UTEC)
+    validations:
+      required: true
+  - type: input
+    id: pais
+    attributes:
+      label: País
+      placeholder: Perú
+    validations:
+      required: true
+  - type: input
+    id: carrera
+    attributes:
+      label: Carrera
+      placeholder: Ciencia de la Computación
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Año o versión de la malla
+      placeholder: Malla 2021
+    validations:
+      required: true
+  - type: input
+    id: fuente
+    attributes:
+      label: Documento oficial
+      description: Enlace público al plan de estudios. Si no hay uno, cuéntanos de dónde salen los datos.
+  - type: dropdown
+    id: forma
+    attributes:
+      label: ¿Cómo quieres aportar?
+      options:
+        - Abriré un PR desde mi fork
+        - Dejo los datos aquí; que el equipo haga el PR
+        - Solo la pido; no tengo los datos
+    validations:
+      required: true
+  - type: textarea
+    id: cursos
+    attributes:
+      label: Cursos
+      description: |
+        Uno por línea: ciclo, código, nombre, créditos y prerrequisitos (por código o nombre).
+        También puedes adjuntar el PDF o una captura del documento.
+      placeholder: |
+        1 · CS1111 · Programación I · 4 cr
+        2 · CS1112 · Programación II · 4 cr · requiere CS1111
+      render: text
