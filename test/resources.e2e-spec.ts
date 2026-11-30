@@ -265,10 +265,10 @@ describe('Resources (e2e)', () => {
     expect(shown.headers['access-control-allow-origin']).toBe(ORIGIN);
     expect(shown.headers['content-disposition']).toMatch(/^inline/);
 
-    // Un enlace alterado no sirve.
-    await http()
-      .get(pathOf(redirect.headers.location as string).replace(/.$/, 'x'))
-      .expect(403);
+    // Un enlace alterado no sirve (el último carácter siempre cambia).
+    const signed = pathOf(redirect.headers.location as string);
+    const tampered = signed.slice(0, -1) + (signed.endsWith('x') ? 'y' : 'x');
+    await http().get(tampered).expect(403);
   });
 
   it('descarta el archivo si su contenido no es del formato declarado', async () => {
