@@ -51,6 +51,18 @@ export class DuplicateCourseInCurriculumError extends DomainError {
   }
 }
 
+export class CourseMergeConflictError extends DomainError {
+  readonly code = 'academic.course_merge_conflict';
+  readonly kind = 'conflict';
+  constructor(readonly curricula: string[]) {
+    super(
+      curricula[0] === 'Los cursos pertenecen a universidades distintas'
+        ? curricula[0]
+        : `No se pueden unir: ambos cursos aparecen en ${curricula.join(', ')}`,
+    );
+  }
+}
+
 export class InvalidPrerequisiteError extends DomainError {
   readonly code = 'academic.invalid_prerequisite';
   readonly kind = 'validation';

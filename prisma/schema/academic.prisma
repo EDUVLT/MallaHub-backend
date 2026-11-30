@@ -86,6 +86,25 @@ model Course {
   @@map("course")
 }
 
+/// Registro de solo adición. Conserva la identidad del origen tras borrarlo.
+model CourseMerge {
+  id String @id
+  sourceId String
+  destinationId String
+  sourceCode String?
+  sourceName String
+  destinationCode String?
+  destinationName String
+  actorId String?
+  actor User? @relation("courseMergesActor", fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([sourceId])
+  @@index([destinationId])
+  @@index([actorId])
+  @@map("course_merge")
+}
+
 /// Aparición de un curso (o de un espacio de electivo) en una malla.
 model CurriculumCourse {
   id            String                   @id

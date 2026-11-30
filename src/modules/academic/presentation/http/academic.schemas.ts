@@ -336,3 +336,35 @@ export const createdId = z.object({ id: z.string() }).meta({ id: 'CreatedId' });
 export const optionCreated = z
   .object({ id: z.string(), courseId: z.string() })
   .meta({ id: 'ElectiveOptionCreated' });
+
+export const courseMergeInput = z.object({
+  sourceId: z.string().min(1),
+  destinationId: z.string().min(1),
+});
+export const courseMergePreview = z
+  .object({
+    source: z.object({
+      id: z.string(),
+      code: z.string().nullable(),
+      name: z.string(),
+    }),
+    destination: z.object({
+      id: z.string(),
+      code: z.string().nullable(),
+      name: z.string(),
+    }),
+    curricula: z.array(z.object({ id: z.string(), name: z.string() })),
+    electiveOptions: z.number(),
+    duplicateOptions: z.number(),
+    concentrationCourses: z.number(),
+    duplicateConcentrations: z.number(),
+    proposals: z.number(),
+    resources: z.number(),
+    resourceVotes: z.number(),
+    threads: z.number(),
+    replies: z.number(),
+    chosenPlanEntries: z.number(),
+    reports: z.number(),
+    conflicts: z.array(z.string()),
+  })
+  .meta({ id: 'CourseMergePreview' });

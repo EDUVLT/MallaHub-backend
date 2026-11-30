@@ -19,7 +19,12 @@ import {
 } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { Throttle } from '@nestjs/throttler';
-import { Roles } from '../../../identity/index.js';
+import {
+  type AuthSession,
+  CurrentSession,
+  Roles,
+} from '../../../identity/index.js';
+import { MergeCourses } from '../../application/use-cases/merge-courses.js';
 import { AcademicQueries } from '../../application/ports/academic-queries.js';
 import { EditCurriculum } from '../../application/use-cases/edit-curriculum.js';
 import { ManageCatalog } from '../../application/use-cases/manage-catalog.js';
@@ -53,6 +58,8 @@ import {
   courseSearchResults,
   createdId,
   optionCreated,
+  courseMergeInput,
+  courseMergePreview,
 } from './academic.schemas.js';
 
 /** Gestión del catálogo académico. Editores y admins. */
@@ -66,7 +73,31 @@ export class AdminAcademicController {
     private readonly queries: AcademicQueries,
     private readonly catalog: ManageCatalog,
     private readonly editor: EditCurriculum,
+    private readonly courseMerger: MergeCourses,
   ) {}
+
+  @Post('courses/merge/preview')
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: courseMergePreview })
+  previewCourseMerge(
+    @Body({ schema: courseMergeInput }) body: z.infer<typeof courseMergeInput>,
+  ) {
+    return this.courseMerger.preview(body.sourceId, body.destinationId);
+  }
+
+  @Post('courses/merge')
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: courseMergePreview })
+  mergeCourses(
+    @CurrentSession() session: AuthSession,
+    @Body({ schema: courseMergeInput }) body: z.infer<typeof courseMergeInput>,
+  ) {
+    return this.courseMerger.execute(
+      body.sourceId,
+      body.destinationId,
+      session.user.id,
+    );
+  }
 
   @Get('countries')
   @ApiOkResponse({ standardSchema: countryList })

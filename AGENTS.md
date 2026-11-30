@@ -83,6 +83,21 @@ Unit tests sit beside the code as `*.spec.ts` and e2e tests are in `test/` (`pnp
 
 ## Módulo resources (Fase 3)
 
+### Unión de cursos entre mallas
+
+`MergeCourses` vive en application de academic y depende del puerto `CourseMergeRepository`.
+Su adaptador Prisma en infrastructure de academic coordina, en una sola transacción
+serializable, los cambios de claves foráneas de academic, resources, discussions,
+planner y el destino polimórfico de reportes. Es una operación administrativa de
+integridad de datos entre contextos; no importa código de esos módulos. La vista
+previa y la confirmación inspeccionan las mismas reglas; la confirmación vuelve a
+comprobar conflictos dentro de la transacción. Opciones y concentraciones repetidas
+se eliminan antes de mover el resto. `course_merge` conserva quién unió qué y cuándo
+sin FK al curso origen, que se borra. Al añadir una nueva referencia a `course.id`,
+actualizar este coordinador y su vista previa.
+Las entradas históricas de `moderation_entry` se conservan sin cambios: son
+instantáneas de solo adición, y `course_merge` permite rastrear el antiguo id.
+
 - `Resource` (`domain/model/resource.ts`) es el agregado: un recurso pertenece a un curso. Tipos (`kind`, qué es): sílabo, apuntes, diapositivas, ejercicios, examen, proyecto, bibliografía, video, herramienta y otro. Cualquier tipo llega como archivo o como enlace.
 - Licencia obligatoria, decidida por la procedencia (`authorship`):
   - `own` / `third_party`: licencia abierta (Creative Commons o CC0); de terceros exige autor y fuente.

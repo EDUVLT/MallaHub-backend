@@ -30,6 +30,7 @@ model User {
   roleChangesTarget   RoleChange[]         @relation("roleChangesTarget")
   roleChangesActor    RoleChange[]         @relation("roleChangesActor")
   electiveProposals   ElectiveProposal[]   @relation("electiveProposals")
+  courseMergesActor   CourseMerge[]        @relation("courseMergesActor")
 
   @@unique([email])
   @@map("user")

@@ -4,6 +4,9 @@ import { IdGenerator } from '../../shared/domain/id-generator.js';
 import { PrismaService } from '../../shared/infrastructure/prisma/prisma.service.js';
 import { GetMyProfile, IdentityCoreModule } from '../identity/index.js';
 import { AcademicCoreModule } from './academic-core.module.js';
+import { MergeCourses } from './application/use-cases/merge-courses.js';
+import { CourseMergeRepository } from './application/ports/course-merge.js';
+import { PrismaCourseMergeRepository } from './infrastructure/persistence/prisma-course-merge.js';
 import {
   ElectiveProposalQueries,
   ProposerDirectory,
@@ -45,6 +48,18 @@ import { ExplorerController } from './presentation/http/explorer.controller.js';
     ElectiveProposalReviewController,
   ],
   providers: [
+    {
+      provide: CourseMergeRepository,
+      inject: [PrismaService, IdGenerator],
+      useFactory: (prisma: PrismaService, ids: IdGenerator) =>
+        new PrismaCourseMergeRepository(prisma, ids),
+    },
+    {
+      provide: MergeCourses,
+      inject: [CourseMergeRepository],
+      useFactory: (repository: CourseMergeRepository) =>
+        new MergeCourses(repository),
+    },
     {
       provide: ElectiveProposalRepository,
       inject: [PrismaService],
