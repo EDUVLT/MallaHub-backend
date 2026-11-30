@@ -300,7 +300,7 @@ describe('Resources (e2e)', () => {
       .post('/api/resources')
       .send({
         courseId,
-        kind: 'link',
+        kind: 'tool',
         title: 'Visualizador de algoritmos',
         authorship: 'external',
         url: 'https://visualgo.net',
@@ -313,7 +313,7 @@ describe('Resources (e2e)', () => {
 
     const listed = await http()
       .get('/api/resources')
-      .query({ courseId, kind: 'link' })
+      .query({ courseId, kind: 'tool' })
       .expect(200);
     expect(listed.body.map((r: { title: string }) => r.title)).toEqual([
       'Visualizador de algoritmos',

@@ -14,7 +14,11 @@ export const RESOURCE_KINDS = [
   'exam',
   'project',
   'bibliography',
-  'link',
+  /** Clases grabadas, listas de reproducción, explicaciones en video. */
+  'video',
+  /** Simuladores, visualizadores, jueces en línea, documentación de una herramienta. */
+  'tool',
+  'other',
 ] as const;
 export type ResourceKind = (typeof RESOURCE_KINDS)[number];
 
@@ -24,7 +28,9 @@ export type ResourceKind = (typeof RESOURCE_KINDS)[number];
  * - third_party: obra de otra persona publicada con licencia abierta (un libro CC BY).
  * - institution: documento que la universidad entrega o publica (el sílabo).
  * - instructor: material de clase del docente (PPT, prácticas, exámenes): solo con su permiso.
- * - external: un enlace; MallaHub no aloja nada.
+ * - external: un enlace; MallaHub no aloja nada. Vale para cualquier tipo (un video, el
+ *   sílabo en la web de la universidad, un simulador): el tipo dice qué es; la autoría
+ *   `external`, que se abre afuera.
  */
 export const AUTHORSHIPS = [
   'own',
@@ -115,8 +121,9 @@ export interface NewResource {
   source?: string | null;
   instructorName?: string | null;
   permissionEvidence?: string | null;
+  /** Solo con autoría `external`. */
   url?: string | null;
-  /** Archivo esperado (todos los tipos salvo enlace): clave en el almacenamiento y datos. */
+  /** Archivo esperado (todo salvo los enlaces): clave en el almacenamiento y datos. */
   file?: { key: string; spec: FileSpec } | null;
   now: Date;
 }
@@ -133,15 +140,9 @@ const PERIOD = /^\d{4}-[0-9A-Za-z]{1,3}$/;
 export class Resource extends Entity<ResourceProps> {
   static create(input: NewResource): Resource {
     const kind = oneOf(input.kind, RESOURCE_KINDS, 'Tipo de recurso');
-    const isLink = kind === 'link';
-    const authorship: Authorship = isLink
-      ? 'external'
-      : oneOf(input.authorship, AUTHORSHIPS, 'Autoría');
-    if (!isLink && authorship === 'external') {
-      throw new InvalidResourceError(
-        'Autoría: "external" es solo para enlaces',
-      );
-    }
+    const authorship = oneOf(input.authorship, AUTHORSHIPS, 'Autoría');
+    // Un enlace es cualquier tipo de recurso que vive fuera de MallaHub.
+    const isLink = authorship === 'external';
 
     const props: ResourceProps = {
       courseId: input.courseId,

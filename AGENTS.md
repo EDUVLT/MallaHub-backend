@@ -79,12 +79,12 @@ Unit tests sit beside the code as `*.spec.ts` and e2e tests are in `test/` (`pnp
 
 ## Módulo resources (Fase 3)
 
-- `Resource` (`domain/model/resource.ts`) es el agregado: un recurso pertenece a un curso. Tipos: sílabo, apuntes, diapositivas, ejercicios, examen, proyecto, bibliografía y enlace.
+- `Resource` (`domain/model/resource.ts`) es el agregado: un recurso pertenece a un curso. Tipos (`kind`, qué es): sílabo, apuntes, diapositivas, ejercicios, examen, proyecto, bibliografía, video, herramienta y otro. Cualquier tipo llega como archivo o como enlace.
 - Licencia obligatoria, decidida por la procedencia (`authorship`):
   - `own` / `third_party`: licencia abierta (Creative Commons o CC0); de terceros exige autor y fuente.
   - `institution`: solo sílabos, con fuente → `institutional`.
   - `instructor`: material de clase del docente (p. ej. una PPT de Canvas). Exige su nombre y cómo consta su permiso (`permissionEvidence`, solo lo ve moderación) → `instructor-permission`.
-  - `external`: enlaces, sin archivo.
+  - `external`: enlace (`url` http/https), sin archivo ni licencia; MallaHub no aloja nada. Es lo que distingue un enlace, no el tipo. Se publica tras revisión, igual que un archivo.
 - Quién aporta: estudiantes verificados, moderadores y admins. Todo queda `pending` hasta que moderación lo aprueba o rechaza (con motivo). Quien es estudiante verificado **y** admin se autoaprueba.
 - Archivos: PDF, PNG, JPG, WebP, DOCX, PPTX, XLSX y ZIP, hasta `UPLOAD_MAX_MB` (20). Los bytes **no pasan por el frontend** (Vercel recorta los cuerpos):
   1. `POST /api/resources` crea el recurso en estado `uploading` y devuelve un enlace firmado de subida (15 min).

@@ -6,7 +6,7 @@ model Resource {
   /// Si la cuenta se elimina, el recurso queda sin autor registrado.
   uploaderId         String?
   uploader           User?     @relation("uploadedResources", fields: [uploaderId], references: [id], onDelete: SetNull)
-  /// syllabus | notes | slides | exercises | exam | project | bibliography | link
+  /// syllabus | notes | slides | exercises | exam | project | bibliography | video | tool | other
   kind               String
   title              String
   description        String?
@@ -14,7 +14,7 @@ model Resource {
   period             String?
   language           String?
   authorName         String?
-  /// own | third_party | institution | instructor | external
+  /// own | third_party | institution | instructor | external (external = enlace, sin archivo)
   authorship         String
   license            String?
   source             String?
@@ -27,7 +27,7 @@ model Resource {
   fileName           String?
   fileType           String?
   fileSize           Int?
-  /// uploading | pending | approved | rejected
+  /// uploading | pending | approved | rejected | withdrawn
   status             String
   reviewerId         String?
   reviewedAt         DateTime?

@@ -89,21 +89,43 @@ describe('Resource', () => {
   });
 
   it('un enlace no lleva archivo ni licencia y queda pendiente de inmediato', () => {
-    const link = make({
-      kind: 'link',
-      url: 'https://visualgo.net',
-      file: null,
+    const link = (over: Parameters<typeof make>[0]) =>
+      make({
+        authorship: 'external',
+        url: 'https://visualgo.net',
+        file: null,
+        license: null,
+        ...over,
+      });
+    const tool = link({ kind: 'tool' });
+    expect(tool.status).toBe('pending');
+    expect(tool.snapshot()).toMatchObject({
+      kind: 'tool',
+      authorship: 'external',
       license: null,
+      url: 'https://visualgo.net',
     });
-    expect(link.status).toBe('pending');
-    expect(link.snapshot().authorship).toBe('external');
-    expect(() => make({ kind: 'link', url: 'ftp://x', file: null })).toThrow(
-      InvalidResourceError,
-    );
-    expect(() => make({ kind: 'link', url: 'https://a.b', file: pdf })).toThrow(
-      /no lleva archivo/,
-    );
+    expect(() => link({ url: 'ftp://x' })).toThrow(InvalidResourceError);
+    expect(() => link({ url: null })).toThrow(/Enlace/);
+    expect(() => link({ file: pdf })).toThrow(/no lleva archivo/);
     expect(() => make({ file: null })).toThrow(/Falta el archivo/);
+  });
+
+  it('cualquier tipo puede ser un enlace: el tipo dice qué es', () => {
+    for (const kind of ['video', 'slides', 'syllabus', 'bibliography']) {
+      const r = make({
+        kind,
+        authorship: 'external',
+        url: 'https://www.youtube.com/playlist?list=PL123',
+        file: null,
+      });
+      expect(r.snapshot()).toMatchObject({ kind, file: null, license: null });
+    }
+    expect(() => make({ kind: 'link' })).toThrow(/Tipo de recurso/);
+  });
+
+  it('un archivo no guarda la URL aunque llegue', () => {
+    expect(make({ url: 'https://a.b' }).snapshot().url).toBeNull();
   });
 
   it('valida período y título', () => {
