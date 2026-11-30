@@ -26,6 +26,7 @@ model User {
   studyPlans          StudyPlan[]          @relation("studyPlans")
   discussionThreads   DiscussionThread[]   @relation("discussionThreads")
   discussionReplies   DiscussionReply[]    @relation("discussionReplies")
+  resourceVotes       ResourceVote[]
 
   @@unique([email])
   @@map("user")

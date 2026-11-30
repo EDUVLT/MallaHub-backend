@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Put,
   Query,
   Redirect,
 } from '@nestjs/common';
@@ -16,6 +17,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { z } from 'zod';
+import { Throttle } from '@nestjs/throttler';
 import {
   type AuthSession,
   CurrentSession,
@@ -28,14 +30,19 @@ import {
   SubmitResource,
 } from '../../application/use-cases/contribute.js';
 import { GetDownloadUrl } from '../../application/use-cases/review.js';
+import { VoteResource } from '../../application/use-cases/vote-resource.js';
+import { ResourceVoteRepository } from '../../domain/ports/resource-vote.repository.js';
 import {
   listQuery,
   myResourceList,
+  myVotesResult,
   previewResult,
   resourceList,
   statusResult,
   submitBody,
   submitResult,
+  voteBody,
+  voteResult,
 } from './resources.schemas.js';
 
 @ApiTags('resources')
@@ -46,6 +53,8 @@ export class ResourcesController {
     private readonly submit: SubmitResource,
     private readonly complete: CompleteUpload,
     private readonly download: GetDownloadUrl,
+    private readonly voteResource: VoteResource,
+    private readonly votes: ResourceVoteRepository,
   ) {}
 
   /** Recursos aprobados de un curso. */
@@ -62,6 +71,28 @@ export class ResourcesController {
   @ApiOkResponse({ standardSchema: myResourceList })
   mine(@CurrentSession() session: AuthSession) {
     return this.queries.listMine(session.user.id);
+  }
+
+  @Get('my-votes')
+  @ApiOkResponse({ standardSchema: myVotesResult })
+  async myVotes(
+    @CurrentSession() session: AuthSession,
+    @Query({ schema: listQuery }) query: z.infer<typeof listQuery>,
+  ) {
+    return {
+      votes: await this.votes.listMine(query.courseId, session.user.id),
+    };
+  }
+
+  @Throttle({ default: { limit: 60, ttl: 600_000 } })
+  @Put(':id/vote')
+  @ApiOkResponse({ standardSchema: voteResult })
+  vote(
+    @CurrentSession() session: AuthSession,
+    @Param('id') id: string,
+    @Body({ schema: voteBody }) body: z.infer<typeof voteBody>,
+  ) {
+    return this.voteResource.execute(id, session.user.id, body.value);
   }
 
   /**

@@ -182,6 +182,7 @@ describe('GetMyProfile', () => {
 
     expect(profile).toEqual({
       id: 'u1',
+      emailVerified: true,
       name: 'Ana',
       username: 'ana.perez',
       email: 'ana@utec.edu.pe',

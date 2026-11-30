@@ -33,6 +33,7 @@ const SUMMARY_SELECT = {
   fileSize: true,
   createdAt: true,
   uploader: { select: { name: true, username: true } },
+  votes: { select: { value: true } },
 } satisfies Prisma.ResourceSelect;
 
 type SummaryRow = Prisma.ResourceGetPayload<{ select: typeof SUMMARY_SELECT }>;
@@ -48,6 +49,8 @@ const COURSE_SELECT = {
 
 function summary(row: SummaryRow): ResourceSummary {
   return {
+    likes: row.votes.filter((vote) => vote.value === 'up').length,
+    dislikes: row.votes.filter((vote) => vote.value === 'down').length,
     id: row.id,
     kind: row.kind as ResourceKind,
     title: row.title,

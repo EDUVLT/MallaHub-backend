@@ -34,9 +34,26 @@ model Resource {
   reviewNote         String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
+  votes              ResourceVote[]
 
   @@index([courseId, status, createdAt])
   @@index([uploaderId])
   @@index([status, createdAt])
   @@map("resource")
+}
+
+model ResourceVote {
+  id         String   @id
+  resourceId String
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// up | down
+  value      String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([resourceId, userId])
+  @@index([resourceId])
+  @@map("resource_vote")
 }

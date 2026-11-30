@@ -10,6 +10,7 @@ export interface MyProfile {
   name: string;
   username: string | null;
   email: string;
+  emailVerified: boolean;
   role: RoleName;
   studentVerification: {
     institutionName: string;
@@ -36,6 +37,7 @@ export class GetMyProfile {
       name: account.name,
       username: account.username?.value ?? null,
       email: account.email.value,
+      emailVerified: account.emailVerified,
       role: account.role.value,
       studentVerification: verification
         ? {

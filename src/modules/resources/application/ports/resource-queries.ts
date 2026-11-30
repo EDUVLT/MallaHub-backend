@@ -11,6 +11,8 @@ import type {
  */
 
 export interface ResourceSummary {
+  likes: number;
+  dislikes: number;
   id: string;
   kind: ResourceKind;
   title: string;

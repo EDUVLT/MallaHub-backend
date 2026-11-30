@@ -95,6 +95,7 @@ Unit tests sit beside the code as `*.spec.ts` and e2e tests are in `test/` (`pnp
 - Vista previa: `GET /api/resources/:id/preview` devuelve un enlace firmado en línea (solo PDF e imágenes); `/api/files` responde con `Cross-Origin-Resource-Policy: cross-origin` para que el frontend lo muestre.
 - Limpieza (`@nestjs/schedule`, cada hora): borra subidas sin confirmar de más de 2 h y archivos que ya no pertenecen a ningún recurso.
 - Estados: `uploading` → `pending` → `approved` / `rejected`; `approved`/`pending` → `withdrawn` (retiro, reversible). Las decisiones las expone el módulo moderation.
+- Votos de recursos aprobados: una cuenta con correo confirmado puede votar `up`/`down`, repetir retira el voto y el valor contrario lo cambia; el autor no vota. `PUT /api/resources/:id/vote` devuelve conteos y voto propio; `GET /api/resources/my-votes?courseId=` devuelve los votos de la sesión. La lista pública incluye conteos.
 
 ## Módulo discussions (debates)
 

@@ -3,6 +3,7 @@ import type { GetMyProfile } from '../../../identity/index.js';
 import type {
   ContributorDirectory,
   CourseCatalog,
+  VoterDirectory,
 } from '../../application/ports/external.js';
 import type { Contributor } from '../../domain/model/contributor.js';
 
@@ -20,6 +21,17 @@ export class IdentityContributorDirectory implements ContributorDirectory {
       };
     } catch {
       return null;
+    }
+  }
+}
+
+export class IdentityVoterDirectory implements VoterDirectory {
+  constructor(private readonly profiles: GetMyProfile) {}
+  async isEmailVerified(userId: string): Promise<boolean> {
+    try {
+      return (await this.profiles.execute(userId)).emailVerified;
+    } catch {
+      return false;
     }
   }
 }

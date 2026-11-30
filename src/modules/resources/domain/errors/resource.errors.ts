@@ -33,3 +33,19 @@ export class NotAllowedToContributeError extends DomainError {
   readonly code = 'resources.not_allowed';
   readonly kind = 'forbidden';
 }
+
+export class OwnResourceVoteError extends DomainError {
+  readonly code = 'resources.own_vote';
+  readonly kind = 'forbidden';
+  constructor() {
+    super('No puedes votar tu propio recurso');
+  }
+}
+
+export class UnverifiedVoterError extends DomainError {
+  readonly code = 'resources.unverified_voter';
+  readonly kind = 'forbidden';
+  constructor() {
+    super('Confirma tu correo para votar');
+  }
+}

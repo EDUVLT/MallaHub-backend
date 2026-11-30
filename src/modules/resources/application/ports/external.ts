@@ -5,6 +5,10 @@ export abstract class ContributorDirectory {
   abstract find(userId: string): Promise<Contributor | null>;
 }
 
+export abstract class VoterDirectory {
+  abstract isEmailVerified(userId: string): Promise<boolean>;
+}
+
 /** Cursos del catálogo académico. Lo resuelve el módulo academic. */
 export abstract class CourseCatalog {
   abstract exists(courseId: string): Promise<boolean>;

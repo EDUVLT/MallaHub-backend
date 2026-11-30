@@ -11,6 +11,7 @@ import {
   ContributorDirectory,
   CourseCatalog,
   FileStore,
+  VoterDirectory,
 } from './application/ports/external.js';
 import { ResourceQueries } from './application/ports/resource-queries.js';
 import {
@@ -18,6 +19,8 @@ import {
   SubmitResource,
 } from './application/use-cases/contribute.js';
 import { PurgeAbandonedUploads } from './application/use-cases/purge-abandoned-uploads.js';
+import { VoteResource } from './application/use-cases/vote-resource.js';
+import { ResourceVoteRepository } from './domain/ports/resource-vote.repository.js';
 import {
   GetDownloadUrl,
   ReviewResource,
@@ -26,9 +29,11 @@ import { ResourceRepository } from './domain/ports/resource.repository.js';
 import {
   AcademicCourseCatalog,
   IdentityContributorDirectory,
+  IdentityVoterDirectory,
 } from './infrastructure/bridges/module-bridges.js';
 import { PrismaResourceQueries } from './infrastructure/persistence/prisma-resource.queries.js';
 import { PrismaResourceRepository } from './infrastructure/persistence/prisma-resource.repository.js';
+import { PrismaResourceVoteRepository } from './infrastructure/persistence/prisma-resource-vote.repository.js';
 import { DiskFileStore } from './infrastructure/storage/disk-file-store.js';
 
 /** Núcleo del módulo resources: puertos → adaptadores y casos de uso. */
@@ -46,6 +51,27 @@ import { DiskFileStore } from './infrastructure/storage/disk-file-store.js';
       provide: ResourceQueries,
       inject: [PrismaService],
       useFactory: (prisma: PrismaService) => new PrismaResourceQueries(prisma),
+    },
+    {
+      provide: ResourceVoteRepository,
+      inject: [PrismaService, IdGenerator],
+      useFactory: (prisma: PrismaService, ids: IdGenerator) =>
+        new PrismaResourceVoteRepository(prisma, ids),
+    },
+    {
+      provide: VoterDirectory,
+      inject: [GetMyProfile],
+      useFactory: (profiles: GetMyProfile) =>
+        new IdentityVoterDirectory(profiles),
+    },
+    {
+      provide: VoteResource,
+      inject: [ResourceRepository, ResourceVoteRepository, VoterDirectory],
+      useFactory: (
+        resources: ResourceRepository,
+        votes: ResourceVoteRepository,
+        voters: VoterDirectory,
+      ) => new VoteResource(resources, votes, voters),
     },
     {
       provide: ContributorDirectory,
@@ -141,6 +167,8 @@ import { DiskFileStore } from './infrastructure/storage/disk-file-store.js';
     CompleteUpload,
     ReviewResource,
     GetDownloadUrl,
+    VoteResource,
+    ResourceVoteRepository,
   ],
 })
 export class ResourcesCoreModule {}

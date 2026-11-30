@@ -9,6 +9,7 @@ export const myProfileResponse = z
     name: z.string(),
     username: z.string().nullable(),
     email: z.email(),
+    emailVerified: z.boolean(),
     role: z.enum(ROLE_NAMES),
     studentVerification: z
       .object({

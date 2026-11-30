@@ -14,6 +14,8 @@ import {
 /* ── Respuestas ─────────────────────────────────────────────────────────── */
 
 const resourceSummary = z.object({
+  likes: z.number().int().nonnegative(),
+  dislikes: z.number().int().nonnegative(),
   id: z.string(),
   kind: z.enum(RESOURCE_KINDS),
   title: z.string(),
@@ -89,6 +91,22 @@ export const previewResult = z
 export const statusResult = z
   .object({ status: z.enum(RESOURCE_STATUSES) })
   .meta({ id: 'ResourceStatusResult' });
+
+export const voteBody = z
+  .object({ value: z.enum(['up', 'down']) })
+  .meta({ id: 'ResourceVoteBody' });
+export const voteResult = z
+  .object({
+    likes: z.number().int().nonnegative(),
+    dislikes: z.number().int().nonnegative(),
+    myVote: z.enum(['up', 'down']).nullable(),
+  })
+  .meta({ id: 'ResourceVoteResult' });
+export const myVotesResult = z
+  .object({
+    votes: z.record(z.string(), z.enum(['up', 'down'])),
+  })
+  .meta({ id: 'MyResourceVotesResult' });
 
 type Assert<T extends true> = T;
 export type _Contracts = [

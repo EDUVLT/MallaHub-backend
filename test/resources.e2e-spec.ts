@@ -72,6 +72,8 @@ describe('Resources (e2e)', () => {
     get: (url: string) => http().get(url).set('Cookie', cookies[who]),
     post: (url: string) =>
       http().post(url).set('Origin', ORIGIN).set('Cookie', cookies[who]),
+    put: (url: string) =>
+      http().put(url).set('Origin', ORIGIN).set('Cookie', cookies[who]),
   });
 
   const notes = (over: Record<string, unknown> = {}) => ({
@@ -153,6 +155,38 @@ describe('Resources (e2e)', () => {
       .expect(401);
   });
 
+  it('vota, retira, cambia y muestra los conteos públicos', async () => {
+    const { id, done } = await contribute('studentAdmin');
+    expect(done.body.status).toBe('approved');
+    const url = `/api/resources/${id}/vote`;
+    await http().put(url).send({ value: 'up' }).expect(401);
+    const up = await as('user').put(url).send({ value: 'up' }).expect(200);
+    expect(up.body).toEqual({ likes: 1, dislikes: 0, myVote: 'up' });
+    const mine = await as('user')
+      .get('/api/resources/my-votes')
+      .query({ courseId })
+      .expect(200);
+    expect(mine.body.votes[id]).toBe('up');
+    const off = await as('user').put(url).send({ value: 'up' }).expect(200);
+    expect(off.body).toEqual({ likes: 0, dislikes: 0, myVote: null });
+    await as('user').put(url).send({ value: 'up' }).expect(200);
+    const down = await as('user').put(url).send({ value: 'down' }).expect(200);
+    expect(down.body).toEqual({ likes: 0, dislikes: 1, myVote: 'down' });
+    const own = await as('studentAdmin')
+      .put(url)
+      .send({ value: 'up' })
+      .expect(403);
+    expect(own.body.message).toBe('No puedes votar tu propio recurso');
+    const listed = await http()
+      .get('/api/resources')
+      .query({ courseId })
+      .expect(200);
+    expect(listed.body.find((r: { id: string }) => r.id === id)).toMatchObject({
+      likes: 0,
+      dislikes: 1,
+    });
+  });
+
   it('un estudiante sube apuntes: quedan en revisión hasta que se aprueban', async () => {
     const { id, done } = await contribute('student');
     expect(done.status).toBe(200);
@@ -160,7 +194,9 @@ describe('Resources (e2e)', () => {
 
     const publicList = () =>
       http().get('/api/resources').query({ courseId }).expect(200);
-    expect((await publicList()).body).toEqual([]);
+    expect(
+      (await publicList()).body.filter((r: { id: string }) => r.id === id),
+    ).toEqual([]);
 
     const mine = await as('student').get('/api/resources/mine').expect(200);
     expect(mine.body[0]).toMatchObject({
@@ -185,7 +221,9 @@ describe('Resources (e2e)', () => {
     await as('moderator')
       .post(`/api/moderation/resources/${id}/approve`)
       .expect(204);
-    const listed = (await publicList()).body;
+    const listed = (await publicList()).body.filter(
+      (r: { id: string }) => r.id === id,
+    );
     expect(listed).toHaveLength(1);
     expect(listed[0]).toMatchObject({
       id,
