@@ -1,6 +1,7 @@
 import type { IdGenerator } from '../../../../shared/domain/id-generator.js';
 import {
   curriculumNotFound,
+  InvalidAcademicDataError,
   programNotFound,
 } from '../../domain/errors/academic.errors.js';
 import type {
@@ -124,6 +125,130 @@ export class EditCurriculum {
     const curriculum = await this.load(curriculumId);
     mutate(curriculum);
     await this.curricula.save(curriculum);
+  }
+
+  async addGroup(
+    id: string,
+    input: {
+      name: string;
+      kind: 'restricted' | 'free';
+      description?: string | null;
+    },
+  ): Promise<{ id: string }> {
+    const groupId = this.ids.next();
+    await this.change(id, (c) => c.addGroup({ id: groupId, ...input }));
+    return { id: groupId };
+  }
+  async updateGroup(
+    id: string,
+    groupId: string,
+    patch: {
+      name?: string;
+      kind?: 'restricted' | 'free';
+      description?: string | null;
+    },
+  ): Promise<void> {
+    await this.change(id, (c) => c.updateGroup(groupId, patch));
+  }
+  async removeGroup(id: string, groupId: string): Promise<void> {
+    await this.change(id, (c) => c.removeGroup(groupId));
+  }
+  async assignGroup(
+    id: string,
+    entryId: string,
+    groupId: string | null,
+  ): Promise<void> {
+    await this.change(id, (c) => c.assignGroup(entryId, groupId));
+  }
+  async addOption(
+    id: string,
+    groupId: string,
+    input: {
+      courseId?: string;
+      name?: string | null;
+      code?: string | null;
+      credits?: number | null;
+      requires?: string[];
+    },
+  ): Promise<{ id: string; courseId: string }> {
+    const c = await this.load(id);
+    const universityId = await this.universityOf(c);
+    const course = input.courseId
+      ? await this.courses.findById(input.courseId)
+      : input.name?.trim()
+        ? await resolveCourse(this.courses, this.ids, {
+            universityId,
+            name: input.name,
+            code: input.code,
+          })
+        : null;
+    if (!course || course.universityId !== universityId)
+      throw new InvalidAcademicDataError(
+        'El curso no pertenece a la universidad',
+      );
+    const optionId = this.ids.next();
+    c.addOption(groupId, {
+      id: optionId,
+      courseId: course.id,
+      credits: input.credits,
+      requires: input.requires,
+    });
+    await this.curricula.save(c);
+    return { id: optionId, courseId: course.id };
+  }
+  async updateOption(
+    id: string,
+    groupId: string,
+    optionId: string,
+    patch: { credits?: number | null; requires?: string[] },
+  ): Promise<void> {
+    await this.change(id, (c) => c.updateOption(groupId, optionId, patch));
+  }
+  async removeOption(
+    id: string,
+    groupId: string,
+    optionId: string,
+  ): Promise<void> {
+    await this.change(id, (c) => c.removeOption(groupId, optionId));
+  }
+  async addConcentration(
+    id: string,
+    input: {
+      name: string;
+      description?: string | null;
+      requiredCredits: number;
+      courseIds: string[];
+    },
+  ): Promise<{ id: string }> {
+    const concentrationId = this.ids.next();
+    await this.change(id, (c) =>
+      c.addConcentration({
+        id: concentrationId,
+        name: input.name,
+        description: input.description ?? null,
+        requiredCredits: input.requiredCredits,
+        courseIds: input.courseIds,
+      }),
+    );
+    return { id: concentrationId };
+  }
+  async updateConcentration(
+    id: string,
+    concentrationId: string,
+    patch: {
+      name?: string;
+      description?: string | null;
+      requiredCredits?: number;
+      courseIds?: string[];
+    },
+  ): Promise<void> {
+    await this.change(id, (c) => c.updateConcentration(concentrationId, patch));
+  }
+  async removeConcentration(
+    id: string,
+    concentrationId: string,
+  ): Promise<void> {
+    await this.change(id, (c) => c.removeConcentration(concentrationId));
   }
 
   private async load(curriculumId: string): Promise<Curriculum> {

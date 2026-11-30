@@ -51,6 +51,24 @@ export interface CurriculumImport {
     minCredits?: number | null;
     /** Prerrequisitos por código, nombre o etiqueta de otra fila del archivo. */
     requires?: string[];
+    group?: string;
+  }[];
+  electiveGroups?: {
+    name: string;
+    kind?: 'restricted' | 'free';
+    description?: string | null;
+    options?: {
+      code?: string | null;
+      name?: string | null;
+      credits?: number | null;
+      requires?: string[];
+    }[];
+  }[];
+  concentrations?: {
+    name: string;
+    description?: string | null;
+    requiredCredits: number;
+    courses: string[];
   }[];
 }
 
@@ -164,6 +182,74 @@ export class ImportCurriculum {
       });
       curriculum.setPrerequisites(entryId, required);
       prerequisites += required.length;
+    }
+
+    for (const group of data.electiveGroups ?? []) {
+      const id = this.ids.next();
+      curriculum.addGroup({
+        id,
+        name: group.name,
+        kind: group.kind ?? 'restricted',
+        description: group.description,
+      });
+      for (const option of group.options ?? []) {
+        if (!option.name && !option.code)
+          throw new InvalidAcademicDataError(
+            `La opción de ${group.name} necesita nombre o código`,
+          );
+        const existing = option.code
+          ? await this.courses.findByCode(university.id, option.code)
+          : null;
+        const course =
+          existing ??
+          (await resolveCourse(this.courses, this.ids, {
+            universityId: university.id,
+            name: option.name ?? option.code ?? '',
+            code: option.code,
+          }));
+        curriculum.addOption(id, {
+          id: this.ids.next(),
+          courseId: course.id,
+          credits: option.credits,
+          requires: (option.requires ?? []).map((ref) => {
+            const entryId = byKey.get(key(ref));
+            if (!entryId)
+              throw new InvalidPrerequisiteError(
+                `El prerrequisito ${ref} no está en la malla`,
+              );
+            return entryId;
+          }),
+        });
+      }
+    }
+    for (const [index, row] of data.courses.entries()) {
+      if (!row.group) continue;
+      const group = curriculum.electiveGroups.find(
+        (g) => key(g.name) === key(row.group!),
+      );
+      if (!group)
+        throw new InvalidAcademicDataError(
+          `El grupo ${row.group} no está definido`,
+        );
+      curriculum.assignGroup(curriculum.entries[index].id, group.id);
+    }
+    for (const concentration of data.concentrations ?? []) {
+      const courseIds: string[] = [];
+      for (const ref of concentration.courses) {
+        const existing =
+          (await this.courses.findByCode(university.id, ref)) ??
+          (await this.courses.findByName(university.id, ref));
+        if (!existing)
+          throw new InvalidAcademicDataError(`El curso ${ref} no existe`);
+        courseIds.push(existing.id);
+      }
+      curriculum.addConcentration({
+        id: this.ids.next(),
+        name: concentration.name,
+        description: concentration.description ?? null,
+        requiredCredits: concentration.requiredCredits,
+        courseIds,
+      });
     }
 
     if (data.curriculum.origin) {

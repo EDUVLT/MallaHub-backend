@@ -28,6 +28,7 @@ export class PrismaStudyPlanRepository implements StudyPlanRepository {
         status: e.status as PlanStatus,
         period: e.period,
         enrollment: e.enrollment,
+        chosenCourseId: e.chosenCourseId,
       })),
     });
   }

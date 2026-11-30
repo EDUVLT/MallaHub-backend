@@ -75,6 +75,22 @@ export class SaveMyPlan {
     plan.replace(input.entries, {
       baseRevision: input.baseRevision ?? 0,
       validEntryIds: curriculum.entryIds,
+      universityCourseIds: curriculum.universityCourseIds,
+      eligibility: new Map(
+        curriculum.entries
+          .filter((e) => e.kind === 'elective' && e.isSlot)
+          .map((e) => {
+            const group = curriculum.groups.find(
+              (g) => g.id === e.electiveGroupId,
+            );
+            return [
+              e.id,
+              group?.kind === 'restricted'
+                ? new Set(group.courseIds)
+                : curriculum.universityCourseIds,
+            ];
+          }),
+      ),
       now,
     });
     await this.plans.save(plan, expected);

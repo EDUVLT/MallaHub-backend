@@ -47,7 +47,7 @@ No se abren puertos en `ufw`: todo el tráfico público entra por el túnel.
    docker compose -f docker-compose.prod.yml run --rm api \
      node dist/modules/identity/presentation/cli/set-role.cli.js tu-correo@utec.edu.pe admin
    ```
-   Para moderadores, el mismo comando con `moderator`.
+   Para editores de mallas, el mismo comando con `editor`; para moderación, con `moderator`. Después, los admins pueden gestionar el equipo desde «Equipo».
 8. **Backups y monitoreo**: copia también `infra/backup/verify-restore.sh`, `chmod +x backup.sh verify-restore.sh` y agrega `backup.sh` al cron de root (ver la cabecera del script). Luego sigue «Monitoreo» y «Backups» más abajo.
 
 ## Actualizar

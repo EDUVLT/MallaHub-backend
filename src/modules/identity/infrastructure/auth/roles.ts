@@ -20,6 +20,7 @@ export const ac = createAccessControl(statement);
 
 /** Cualquier cuenta registrada. */
 export const user = ac.newRole({});
+export const editor = ac.newRole({});
 
 /** Revisa contribuciones, atiende reportes y modera contenido. */
 export const moderator = ac.newRole({
@@ -37,7 +38,7 @@ export const admin = ac.newRole({
 });
 
 /** Un rol de Better Auth por cada rol del dominio (el compilador avisa si falta alguno). */
-export const roles = { user, moderator, admin } satisfies Record<
+export const roles = { user, editor, moderator, admin } satisfies Record<
   RoleName,
   unknown
 >;

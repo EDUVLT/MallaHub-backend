@@ -5,6 +5,7 @@ import { MailSender } from '../../shared/application/ports/mail-sender.js';
 import type { Env } from '../../shared/infrastructure/config/env.js';
 import { PrismaService } from '../../shared/infrastructure/prisma/prisma.service.js';
 import { VerifyStudentFromEmail } from './application/use-cases/verify-student-from-email.js';
+import { TeamController } from './presentation/http/team.controller.js';
 import { IdentityCoreModule } from './identity-core.module.js';
 import { createAuth } from './infrastructure/auth/better-auth.config.js';
 import { MeController } from './presentation/http/me.controller.js';
@@ -46,6 +47,6 @@ import { MeController } from './presentation/http/me.controller.js';
       }),
     }),
   ],
-  controllers: [MeController],
+  controllers: [MeController, TeamController],
 })
 export class IdentityModule {}

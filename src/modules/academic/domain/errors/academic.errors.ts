@@ -65,3 +65,22 @@ export class OfficialRequiresSourceError extends DomainError {
     );
   }
 }
+
+export class NotAllowedToProposeError extends DomainError {
+  readonly code = 'academic.not_allowed_to_propose';
+  readonly kind = 'forbidden';
+}
+
+export class ProposalConflictError extends DomainError {
+  readonly code = 'academic.proposal_conflict';
+  readonly kind = 'conflict';
+}
+
+export const proposalNotFound = (ref: string) =>
+  new NotFoundError('academic.proposal_not_found', 'la propuesta', ref);
+export const electiveGroupNotFound = (ref: string) =>
+  new NotFoundError(
+    'academic.elective_group_not_found',
+    'el grupo de electivos',
+    ref,
+  );

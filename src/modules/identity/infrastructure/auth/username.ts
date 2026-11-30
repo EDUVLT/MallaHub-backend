@@ -27,6 +27,14 @@ export const usernamePlugin = () =>
  * MallaHub es obligatorio al registrarse. Y eliminar la cuenta exige la contraseña.
  */
 export const requireUsernameOnSignUp = createAuthMiddleware(async (ctx) => {
+  // Las rutas admin del plugin evitan las reglas y la auditoría de Equipo.
+  // La API propia /api/admin/users/:id/role es el único camino HTTP autorizado.
+  if (ctx.path.startsWith('/admin/')) {
+    throw new APIError('FORBIDDEN', {
+      code: 'USE_TEAM_API',
+      message: 'Gestiona los roles desde Equipo.',
+    });
+  }
   // Eliminar la cuenta siempre pide la contraseña (Better Auth lo permitiría solo con
   // una sesión reciente).
   if (ctx.path === '/delete-user') {

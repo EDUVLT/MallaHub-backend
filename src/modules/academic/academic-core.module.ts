@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { GroupElectives } from './application/use-cases/group-electives.js';
 import { IdGenerator } from '../../shared/domain/id-generator.js';
 import { PrismaService } from '../../shared/infrastructure/prisma/prisma.service.js';
 import { AcademicQueries } from './application/ports/academic-queries.js';
@@ -45,6 +46,12 @@ const CATALOG_DEPS = [
  */
 @Module({
   providers: [
+    {
+      provide: GroupElectives,
+      inject: [CurriculumRepository, IdGenerator],
+      useFactory: (curricula: CurriculumRepository, ids: IdGenerator) =>
+        new GroupElectives(curricula, ids),
+    },
     prismaAdapter(CountryRepository, PrismaCountryRepository),
     prismaAdapter(UniversityRepository, PrismaUniversityRepository),
     prismaAdapter(ProgramRepository, PrismaProgramRepository),
@@ -107,6 +114,15 @@ const CATALOG_DEPS = [
       ) => new EditCurriculum(curricula, programs, courses, ids),
     },
   ],
-  exports: [AcademicQueries, ManageCatalog, EditCurriculum, ImportCurriculum],
+  exports: [
+    AcademicQueries,
+    ManageCatalog,
+    EditCurriculum,
+    ImportCurriculum,
+    GroupElectives,
+    CurriculumRepository,
+    ProgramRepository,
+    CourseRepository,
+  ],
 })
 export class AcademicCoreModule {}

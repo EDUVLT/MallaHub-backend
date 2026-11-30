@@ -17,6 +17,28 @@ export type CurriculumStatus = (typeof CURRICULUM_STATUSES)[number];
 
 export const ENTRY_KINDS = ['required', 'elective'] as const;
 export type EntryKind = (typeof ENTRY_KINDS)[number];
+export type ElectiveGroupKind = 'restricted' | 'free';
+export interface ElectiveOption {
+  readonly id: string;
+  readonly courseId: string;
+  readonly credits: number | null;
+  readonly requires: readonly string[];
+}
+export interface ElectiveGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: ElectiveGroupKind;
+  readonly description: string | null;
+  readonly position: number;
+  readonly options: readonly ElectiveOption[];
+}
+export interface Concentration {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly requiredCredits: number;
+  readonly courseIds: readonly string[];
+}
 
 export const MAX_TERM = 14;
 export const MAX_CREDITS = 30;
@@ -39,6 +61,7 @@ export interface CurriculumEntry {
   readonly position: number;
   /** Ids de las entradas de esta misma malla que hay que aprobar antes. */
   readonly prerequisites: readonly string[];
+  readonly electiveGroupId?: string | null;
 }
 
 interface CurriculumProps {
@@ -51,6 +74,8 @@ interface CurriculumProps {
   status: CurriculumStatus;
   notes: string | null;
   entries: CurriculumEntry[];
+  electiveGroups?: ElectiveGroup[];
+  concentrations?: Concentration[];
 }
 
 export interface NewEntry {
@@ -94,6 +119,8 @@ export class Curriculum extends Entity<CurriculumProps> {
       status: 'draft',
       notes: optionalText(input.notes, 'Notas', 2000),
       entries: [],
+      electiveGroups: [],
+      concentrations: [],
     });
   }
 
@@ -127,6 +154,244 @@ export class Curriculum extends Entity<CurriculumProps> {
   }
   get entries(): readonly CurriculumEntry[] {
     return this.props.entries;
+  }
+  get electiveGroups(): readonly ElectiveGroup[] {
+    return this.props.electiveGroups ?? [];
+  }
+  get concentrations(): readonly Concentration[] {
+    return this.props.concentrations ?? [];
+  }
+
+  addGroup(input: {
+    id: string;
+    name: string;
+    kind: ElectiveGroupKind;
+    description?: string | null;
+  }): void {
+    const name = requiredText(input.name, 'Nombre del grupo');
+    if (
+      this.electiveGroups.some(
+        (g) => g.name.localeCompare(name, 'es', { sensitivity: 'base' }) === 0,
+      )
+    ) {
+      throw new InvalidAcademicDataError('Ya existe un grupo con ese nombre');
+    }
+    this.props.electiveGroups = [
+      ...this.electiveGroups,
+      {
+        id: input.id,
+        name,
+        kind: input.kind,
+        description: optionalText(input.description, 'Descripción', 2000),
+        position: this.electiveGroups.length,
+        options: [],
+      },
+    ];
+  }
+
+  updateGroup(
+    id: string,
+    patch: {
+      name?: string;
+      kind?: ElectiveGroupKind;
+      description?: string | null;
+    },
+  ): void {
+    const group = this.group(id);
+    const name =
+      patch.name === undefined
+        ? group.name
+        : requiredText(patch.name, 'Nombre del grupo');
+    if (
+      this.electiveGroups.some(
+        (g) =>
+          g.id !== id &&
+          g.name.localeCompare(name, 'es', { sensitivity: 'base' }) === 0,
+      )
+    ) {
+      throw new InvalidAcademicDataError('Ya existe un grupo con ese nombre');
+    }
+    this.replaceGroup({
+      ...group,
+      name,
+      kind: patch.kind ?? group.kind,
+      description:
+        patch.description === undefined
+          ? group.description
+          : optionalText(patch.description, 'Descripción', 2000),
+    });
+  }
+
+  removeGroup(id: string): void {
+    this.group(id);
+    this.props.electiveGroups = this.electiveGroups.filter((g) => g.id !== id);
+    this.props.entries = this.entries.map((e) =>
+      e.electiveGroupId === id ? { ...e, electiveGroupId: null } : e,
+    );
+  }
+
+  assignGroup(entryId: string, groupId: string | null): void {
+    const entry = this.entry(entryId);
+    if (entry.kind !== 'elective' || entry.courseId !== null)
+      throw new InvalidAcademicDataError(
+        'Solo un espacio electivo puede pertenecer a un grupo',
+      );
+    if (groupId) this.group(groupId);
+    this.replaceEntry({ ...entry, electiveGroupId: groupId });
+  }
+
+  addOption(
+    groupId: string,
+    input: {
+      id: string;
+      courseId: string;
+      credits?: number | null;
+      requires?: readonly string[];
+    },
+  ): void {
+    const group = this.group(groupId);
+    if (group.kind !== 'restricted')
+      throw new InvalidAcademicDataError(
+        'Los grupos libres no tienen opciones',
+      );
+    if (
+      this.entries.some(
+        (e) => e.kind === 'required' && e.courseId === input.courseId,
+      )
+    )
+      throw new InvalidAcademicDataError(
+        'El curso ya es obligatorio en esta malla',
+      );
+    if (group.options.some((o) => o.courseId === input.courseId))
+      throw new InvalidAcademicDataError('El curso ya es opción de este grupo');
+    const requires = [...new Set(input.requires ?? [])];
+    for (const id of requires) this.entry(id);
+    this.replaceGroup({
+      ...group,
+      options: [
+        ...group.options,
+        {
+          id: input.id,
+          courseId: input.courseId,
+          credits: Curriculum.checkCredits(input.credits ?? null),
+          requires,
+        },
+      ],
+    });
+  }
+
+  updateOption(
+    groupId: string,
+    optionId: string,
+    patch: { credits?: number | null; requires?: readonly string[] },
+  ): void {
+    const group = this.group(groupId);
+    const option = group.options.find((o) => o.id === optionId);
+    if (!option)
+      throw new InvalidAcademicDataError('La opción no existe en este grupo');
+    const requires =
+      patch.requires === undefined
+        ? option.requires
+        : [...new Set(patch.requires)];
+    for (const id of requires) this.entry(id);
+    this.replaceGroup({
+      ...group,
+      options: group.options.map((o) =>
+        o.id === optionId
+          ? {
+              ...o,
+              credits:
+                patch.credits === undefined
+                  ? o.credits
+                  : Curriculum.checkCredits(patch.credits),
+              requires,
+            }
+          : o,
+      ),
+    });
+  }
+
+  removeOption(groupId: string, optionId: string): void {
+    const group = this.group(groupId);
+    this.replaceGroup({
+      ...group,
+      options: group.options.filter((o) => o.id !== optionId),
+    });
+  }
+
+  addConcentration(input: Concentration): void {
+    if (
+      this.concentrations.some(
+        (c) =>
+          c.name.localeCompare(input.name, 'es', { sensitivity: 'base' }) === 0,
+      )
+    )
+      throw new InvalidAcademicDataError(
+        'Ya existe una concentración con ese nombre',
+      );
+    this.validateConcentration(input);
+    this.props.concentrations = [...this.concentrations, input];
+  }
+
+  updateConcentration(
+    id: string,
+    patch: Partial<Omit<Concentration, 'id'>>,
+  ): void {
+    const current = this.concentrations.find((c) => c.id === id);
+    if (!current)
+      throw new InvalidAcademicDataError('La concentración no existe');
+    const next = { ...current, ...patch };
+    if (
+      this.concentrations.some(
+        (c) =>
+          c.id !== id &&
+          c.name.localeCompare(next.name, 'es', { sensitivity: 'base' }) === 0,
+      )
+    )
+      throw new InvalidAcademicDataError(
+        'Ya existe una concentración con ese nombre',
+      );
+    this.validateConcentration(next);
+    this.props.concentrations = this.concentrations.map((c) =>
+      c.id === id ? next : c,
+    );
+  }
+
+  removeConcentration(id: string): void {
+    this.props.concentrations = this.concentrations.filter((c) => c.id !== id);
+  }
+
+  private validateConcentration(c: Concentration): void {
+    requiredText(c.name, 'Nombre de la concentración');
+    if (
+      !Number.isInteger(c.requiredCredits) ||
+      c.requiredCredits < 1 ||
+      c.requiredCredits > 400
+    )
+      throw new InvalidAcademicDataError(
+        'Los créditos requeridos deben estar entre 1 y 400',
+      );
+    const eligible = new Set([
+      ...this.entries.map((e) => e.courseId),
+      ...this.electiveGroups.flatMap((g) => g.options.map((o) => o.courseId)),
+    ]);
+    if (c.courseIds.some((id) => !eligible.has(id)))
+      throw new InvalidAcademicDataError(
+        'Los cursos de la concentración deben figurar en la malla o sus opciones',
+      );
+  }
+
+  private group(id: string): ElectiveGroup {
+    const group = this.electiveGroups.find((g) => g.id === id);
+    if (!group)
+      throw new InvalidAcademicDataError('El grupo no pertenece a esta malla');
+    return group;
+  }
+
+  private replaceGroup(next: ElectiveGroup): void {
+    this.props.electiveGroups = this.electiveGroups.map((g) =>
+      g.id === next.id ? next : g,
+    );
   }
 
   entry(entryId: string): CurriculumEntry {
@@ -206,6 +471,7 @@ export class Curriculum extends Entity<CurriculumProps> {
       minCredits: Curriculum.checkMinCredits(input.minCredits ?? null),
       position: this.props.entries.filter((e) => e.term === term).length,
       prerequisites: [],
+      electiveGroupId: null,
     };
     this.props.entries.push(entry);
     return entry;
@@ -277,6 +543,13 @@ export class Curriculum extends Entity<CurriculumProps> {
             }
           : e,
       );
+    this.props.electiveGroups = this.electiveGroups.map((g) => ({
+      ...g,
+      options: g.options.map((o) => ({
+        ...o,
+        requires: o.requires.filter((id) => id !== entryId),
+      })),
+    }));
   }
 
   setPrerequisites(entryId: string, requiredIds: readonly string[]): void {

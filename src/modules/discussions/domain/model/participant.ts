@@ -1,7 +1,7 @@
 /** Lo que el módulo de debates necesita saber de una cuenta para decidir permisos. */
 export interface Participant {
   id: string;
-  role: 'user' | 'moderator' | 'admin';
+  role: 'user' | 'editor' | 'moderator' | 'admin';
   isVerifiedStudent: boolean;
 }
 

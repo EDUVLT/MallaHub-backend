@@ -1,7 +1,7 @@
 /**
  * Asigna un rol de plataforma a una cuenta existente y confirmada.
  *
- *   pnpm user:role <correo> <user|moderator|admin>
+ *   pnpm user:role <correo> <user|editor|moderator|admin>
  *
  * En producción (servidor de despliegue):
  *   docker compose -f docker-compose.prod.yml run --rm api \
@@ -22,7 +22,7 @@ class SetRoleCliModule {}
 async function main(): Promise<number> {
   const [email, role] = process.argv.slice(2);
   if (!email || !role) {
-    console.error('Uso: user:role <correo> <user|moderator|admin>');
+    console.error('Uso: user:role <correo> <user|editor|moderator|admin>');
     return 2;
   }
 

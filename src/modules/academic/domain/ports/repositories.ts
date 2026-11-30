@@ -37,6 +37,7 @@ export abstract class CourseRepository {
 }
 
 export abstract class CurriculumRepository {
+  abstract listDraftIds(): Promise<string[]>;
   abstract findById(id: string): Promise<Curriculum | null>;
   abstract findBySlug(
     programId: string,

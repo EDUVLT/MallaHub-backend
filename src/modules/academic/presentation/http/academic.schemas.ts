@@ -73,6 +73,40 @@ export const curriculumView = curriculumSummary
         minCredits: z.number().int().nullable(),
         position: z.number().int(),
         prerequisites: z.array(z.string()),
+        electiveGroupId: z.string().nullable(),
+      }),
+    ),
+    electiveGroups: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        kind: z.enum(['restricted', 'free']),
+        description: z.string().nullable(),
+        options: z.array(
+          z.object({
+            id: z.string(),
+            courseId: z.string(),
+            code: z.string().nullable(),
+            name: z.string(),
+            credits: z.number().int().nullable(),
+            requires: z.array(z.string()),
+          }),
+        ),
+      }),
+    ),
+    concentrations: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        description: z.string().nullable(),
+        requiredCredits: z.number().int(),
+        courses: z.array(
+          z.object({
+            courseId: z.string(),
+            code: z.string().nullable(),
+            name: z.string(),
+          }),
+        ),
       }),
     ),
   })
@@ -108,6 +142,7 @@ export const courseView = z
         credits: z.number().int().nullable(),
         minCredits: z.number().int().nullable(),
         kind: z.enum(ENTRY_KINDS),
+        electiveGroupName: z.string().nullable().optional(),
         prerequisites: z.array(courseRef),
         unlocks: z.array(courseRef),
       }),
@@ -249,3 +284,55 @@ export const updateCourseBody = z
     description: optionalString,
   })
   .meta({ id: 'UpdateCourse' });
+
+export const electiveGroupBody = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    kind: z.enum(['restricted', 'free']),
+    description: z.string().max(2000).nullish(),
+  })
+  .meta({ id: 'ElectiveGroupInput' });
+export const electiveGroupPatch = electiveGroupBody
+  .partial()
+  .meta({ id: 'ElectiveGroupPatch' });
+export const assignElectiveGroupBody = z
+  .object({ electiveGroupId: z.string().nullable() })
+  .meta({ id: 'AssignElectiveGroup' });
+export const electiveOptionBody = z
+  .object({
+    courseId: z.string().optional(),
+    code: z.string().max(20).nullish(),
+    name: z.string().max(200).nullish(),
+    credits: z.number().int().min(0).max(30).nullish(),
+    requires: z.array(z.string()).max(30).default([]),
+  })
+  .meta({ id: 'ElectiveOptionInput' });
+export const electiveOptionPatch = z
+  .object({
+    credits: z.number().int().min(0).max(30).nullish(),
+    requires: z.array(z.string()).max(30).optional(),
+  })
+  .meta({ id: 'ElectiveOptionPatch' });
+export const concentrationBody = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    description: z.string().max(2000).nullish(),
+    requiredCredits: z.number().int().min(1).max(400),
+    courseIds: z.array(z.string()),
+  })
+  .meta({ id: 'ConcentrationInput' });
+export const concentrationPatch = concentrationBody
+  .partial()
+  .meta({ id: 'ConcentrationPatch' });
+export const courseSearchQuery = z.object({
+  query: z.string().trim().min(2).max(20),
+});
+export const courseSearchResults = z
+  .array(
+    z.object({ id: z.string(), code: z.string().nullable(), name: z.string() }),
+  )
+  .meta({ id: 'UniversityCourseSearch' });
+export const createdId = z.object({ id: z.string() }).meta({ id: 'CreatedId' });
+export const optionCreated = z
+  .object({ id: z.string(), courseId: z.string() })
+  .meta({ id: 'ElectiveOptionCreated' });

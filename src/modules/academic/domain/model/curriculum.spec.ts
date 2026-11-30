@@ -51,6 +51,75 @@ describe('Slug', () => {
 });
 
 describe('Curriculum', () => {
+  it('mantiene nombres de grupos únicos y desagrupa al borrarlos', () => {
+    const { c } = malla();
+    const slot = c.addEntry({
+      id: id(),
+      course: null,
+      label: 'Electivo libre I',
+      kind: 'elective',
+      term: 4,
+    });
+    c.addGroup({ id: 'g1', name: 'Electivo libre', kind: 'free' });
+    expect(() =>
+      c.addGroup({ id: 'g2', name: 'ELECTIVO LIBRE', kind: 'free' }),
+    ).toThrow(InvalidAcademicDataError);
+    c.assignGroup(slot.id, 'g1');
+    expect(c.entry(slot.id).electiveGroupId).toBe('g1');
+    c.removeGroup('g1');
+    expect(c.entry(slot.id).electiveGroupId).toBeNull();
+  });
+
+  it('valida curso, prerrequisitos y pertenencia de espacios electivos', () => {
+    const { c, p1 } = malla();
+    const slot = c.addEntry({
+      id: id(),
+      course: null,
+      label: 'Electivo de Carrera I',
+      kind: 'elective',
+      term: 4,
+    });
+    c.addGroup({ id: 'g1', name: 'Electivo de Carrera', kind: 'restricted' });
+    expect(() => c.assignGroup(slot.id, 'grupo-ajeno')).toThrow(
+      InvalidAcademicDataError,
+    );
+    expect(() => c.assignGroup(p1.id, 'g1')).toThrow(InvalidAcademicDataError);
+    expect(() => c.addOption('g1', { id: 'o1', courseId: 'prog1' })).toThrow(
+      InvalidAcademicDataError,
+    );
+    expect(() =>
+      c.addOption('g1', {
+        id: 'o1',
+        courseId: 'nuevo',
+        requires: ['fila-ajena'],
+      }),
+    ).toThrow();
+    c.addOption('g1', { id: 'o1', courseId: 'nuevo', requires: [p1.id] });
+    expect(() => c.addOption('g1', { id: 'o2', courseId: 'nuevo' })).toThrow(
+      InvalidAcademicDataError,
+    );
+  });
+
+  it('solo admite cursos de la malla o sus opciones en concentraciones', () => {
+    const { c, p1 } = malla();
+    expect(() =>
+      c.addConcentration({
+        id: 'x',
+        name: 'Datos',
+        description: null,
+        requiredCredits: 12,
+        courseIds: ['ajeno'],
+      }),
+    ).toThrow(InvalidAcademicDataError);
+    c.addConcentration({
+      id: 'x',
+      name: 'Datos',
+      description: null,
+      requiredCredits: 12,
+      courseIds: [p1.courseId!],
+    });
+    expect(c.concentrations[0].name).toBe('Datos');
+  });
   it('nace como borrador comunitario con slug del año', () => {
     const { c } = malla();
     expect(c.status).toBe('draft');

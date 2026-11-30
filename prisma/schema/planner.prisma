@@ -29,6 +29,7 @@ model StudyPlanEntry {
   period     String?
   /// Veces matriculado: 1, 2 (bica), 3 (trica)…
   enrollment Int              @default(1)
+  chosenCourseId String?
 
   @@id([planId, entryId])
   @@index([entryId])

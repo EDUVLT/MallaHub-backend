@@ -1,7 +1,7 @@
 import { ValueObject } from '../../../../shared/domain/value-object.js';
 import { InvalidRoleError } from '../errors/identity.errors.js';
 
-export const ROLE_NAMES = ['user', 'moderator', 'admin'] as const;
+export const ROLE_NAMES = ['user', 'editor', 'moderator', 'admin'] as const;
 export type RoleName = (typeof ROLE_NAMES)[number];
 
 /**
@@ -10,6 +10,7 @@ export type RoleName = (typeof ROLE_NAMES)[number];
  */
 export class Role extends ValueObject<RoleName> {
   static readonly USER = new Role('user');
+  static readonly EDITOR = new Role('editor');
   static readonly MODERATOR = new Role('moderator');
   static readonly ADMIN = new Role('admin');
 

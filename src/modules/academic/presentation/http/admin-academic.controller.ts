@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import {
   ApiCookieAuth,
@@ -17,6 +18,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { z } from 'zod';
+import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../../../identity/index.js';
 import { AcademicQueries } from '../../application/ports/academic-queries.js';
 import { EditCurriculum } from '../../application/use-cases/edit-curriculum.js';
@@ -40,13 +42,24 @@ import {
   updateCourseBody,
   updateCurriculumBody,
   updateEntryBody,
+  electiveGroupBody,
+  electiveGroupPatch,
+  assignElectiveGroupBody,
+  electiveOptionBody,
+  electiveOptionPatch,
+  concentrationBody,
+  concentrationPatch,
+  courseSearchQuery,
+  courseSearchResults,
+  createdId,
+  optionCreated,
 } from './academic.schemas.js';
 
-/** Gestión del catálogo académico. Solo admins. */
+/** Gestión del catálogo académico. Editores y admins. */
 @ApiTags('admin · academic')
 @ApiCookieAuth()
-@ApiForbiddenResponse({ description: 'Solo admins' })
-@Roles(['admin'])
+@ApiForbiddenResponse({ description: 'Solo editores y admins' })
+@Roles(['editor', 'admin'])
 @Controller('admin/academic')
 export class AdminAcademicController {
   constructor(
@@ -178,5 +191,115 @@ export class AdminAcademicController {
     @Body({ schema: updateCourseBody }) body: z.infer<typeof updateCourseBody>,
   ) {
     await this.catalog.updateCourse(id, body);
+  }
+
+  @Get('universities/:university/courses')
+  @Throttle({ default: { limit: 60, ttl: 600_000 } })
+  @ApiOkResponse({ standardSchema: courseSearchResults })
+  searchCourses(
+    @Param('university') university: string,
+    @Query({ schema: courseSearchQuery })
+    query: z.infer<typeof courseSearchQuery>,
+  ) {
+    return this.queries.searchUniversityCourses(university, query.query, true);
+  }
+
+  @Post('curricula/:id/elective-groups')
+  @ApiOkResponse({ standardSchema: createdId })
+  addGroup(
+    @Param('id') id: string,
+    @Body({ schema: electiveGroupBody })
+    body: z.infer<typeof electiveGroupBody>,
+  ) {
+    return this.editor.addGroup(id, body);
+  }
+  @Patch('curricula/:id/elective-groups/:groupId')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  updateGroup(
+    @Param('id') id: string,
+    @Param('groupId') groupId: string,
+    @Body({ schema: electiveGroupPatch })
+    body: z.infer<typeof electiveGroupPatch>,
+  ) {
+    return this.editor.updateGroup(id, groupId, body);
+  }
+  @Delete('curricula/:id/elective-groups/:groupId')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  removeGroup(@Param('id') id: string, @Param('groupId') groupId: string) {
+    return this.editor.removeGroup(id, groupId);
+  }
+  @Put('curricula/:id/entries/:entryId/elective-group')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  assignGroup(
+    @Param('id') id: string,
+    @Param('entryId') entryId: string,
+    @Body({ schema: assignElectiveGroupBody })
+    body: z.infer<typeof assignElectiveGroupBody>,
+  ) {
+    return this.editor.assignGroup(id, entryId, body.electiveGroupId);
+  }
+  @Post('curricula/:id/elective-groups/:groupId/options')
+  @ApiOkResponse({ standardSchema: optionCreated })
+  addOption(
+    @Param('id') id: string,
+    @Param('groupId') groupId: string,
+    @Body({ schema: electiveOptionBody })
+    body: z.infer<typeof electiveOptionBody>,
+  ) {
+    return this.editor.addOption(id, groupId, body);
+  }
+  @Patch('curricula/:id/elective-groups/:groupId/options/:optionId')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  updateOption(
+    @Param('id') id: string,
+    @Param('groupId') groupId: string,
+    @Param('optionId') optionId: string,
+    @Body({ schema: electiveOptionPatch })
+    body: z.infer<typeof electiveOptionPatch>,
+  ) {
+    return this.editor.updateOption(id, groupId, optionId, body);
+  }
+  @Delete('curricula/:id/elective-groups/:groupId/options/:optionId')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  removeOption(
+    @Param('id') id: string,
+    @Param('groupId') groupId: string,
+    @Param('optionId') optionId: string,
+  ) {
+    return this.editor.removeOption(id, groupId, optionId);
+  }
+  @Post('curricula/:id/concentrations')
+  @ApiOkResponse({ standardSchema: createdId })
+  addConcentration(
+    @Param('id') id: string,
+    @Body({ schema: concentrationBody })
+    body: z.infer<typeof concentrationBody>,
+  ) {
+    return this.editor.addConcentration(id, body);
+  }
+  @Patch('curricula/:id/concentrations/:concentrationId')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  updateConcentration(
+    @Param('id') id: string,
+    @Param('concentrationId') concentrationId: string,
+    @Body({ schema: concentrationPatch })
+    body: z.infer<typeof concentrationPatch>,
+  ) {
+    return this.editor.updateConcentration(id, concentrationId, body);
+  }
+  @Delete('curricula/:id/concentrations/:concentrationId')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  removeConcentration(
+    @Param('id') id: string,
+    @Param('concentrationId') concentrationId: string,
+  ) {
+    return this.editor.removeConcentration(id, concentrationId);
   }
 }

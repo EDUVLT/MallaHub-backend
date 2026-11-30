@@ -15,6 +15,7 @@ const planEntry = z.object({
   period: z.string().max(7).nullable(),
   /** 1 = primera vez, 2 = bica, 3 = trica. */
   enrollment: z.number().int().min(1).max(ENROLLMENT_MAX).default(1),
+  chosenCourseId: z.string().nullable().optional(),
 });
 
 export const savePlanBody = z.object({

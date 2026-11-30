@@ -1,7 +1,10 @@
 import { UserAccountNotFoundError } from '../../domain/errors/identity.errors.js';
 import { Email } from '../../domain/model/email.js';
 import { Role, type RoleName } from '../../domain/model/role.js';
-import type { UserAccountRepository } from '../../domain/ports/repositories.js';
+import type {
+  TeamRepository,
+  UserAccountRepository,
+} from '../../domain/ports/repositories.js';
 
 export interface AssignRoleInput {
   email: string;
@@ -21,7 +24,10 @@ export interface AssignRoleResult {
  * a alguien darse permisos a sí mismo.
  */
 export class AssignRole {
-  constructor(private readonly accounts: UserAccountRepository) {}
+  constructor(
+    private readonly accounts: UserAccountRepository,
+    private readonly team: TeamRepository,
+  ) {}
 
   async execute(input: AssignRoleInput): Promise<AssignRoleResult> {
     const email = Email.create(input.email);
@@ -32,7 +38,11 @@ export class AssignRole {
 
     const previousRole = account.role.value;
     account.assignRole(role);
-    await this.accounts.save(account);
+    await this.team.change({
+      targetId: account.id,
+      actorId: null,
+      role: role.value,
+    });
 
     return {
       userId: account.id,

@@ -57,6 +57,8 @@ model Curriculum {
   createdAt  DateTime           @default(now())
   updatedAt  DateTime           @updatedAt
   entries    CurriculumCourse[]
+  electiveGroups ElectiveGroup[]
+  concentrations Concentration[]
   studyPlans StudyPlan[]
 
   @@unique([programId, slug])
@@ -73,6 +75,9 @@ model Course {
   description  String?
   createdAt    DateTime           @default(now())
   entries      CurriculumCourse[]
+  electiveOptions ElectiveOption[]
+  concentrationCourses ConcentrationCourse[]
+  electiveProposals ElectiveProposal[]
   resources    Resource[]
   threads      DiscussionThread[]
 
@@ -98,13 +103,107 @@ model CurriculumCourse {
   /// Créditos aprobados mínimos para llevarlo (además de los prerrequisitos).
   minCredits    Int?
   position      Int                      @default(0)
+  electiveGroupId String?
+  electiveGroup ElectiveGroup? @relation(fields: [electiveGroupId], references: [id], onDelete: SetNull)
   prerequisites CurriculumPrerequisite[] @relation("entry")
   requiredBy    CurriculumPrerequisite[] @relation("requires")
+  optionPrerequisites ElectiveOptionPrerequisite[]
   planEntries   StudyPlanEntry[]
 
   @@unique([curriculumId, courseId])
   @@index([curriculumId, term])
   @@map("curriculum_course")
+}
+
+model ElectiveGroup {
+  id String @id
+  curriculumId String
+  curriculum Curriculum @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
+  name String
+  kind String
+  description String?
+  position Int @default(0)
+  slots CurriculumCourse[]
+  options ElectiveOption[]
+  proposals ElectiveProposal[]
+
+  @@unique([curriculumId, name])
+  @@map("elective_group")
+}
+
+model ElectiveOption {
+  id String @id
+  groupId String
+  group ElectiveGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  courseId String
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  credits Int?
+  prerequisites ElectiveOptionPrerequisite[]
+
+  @@unique([groupId, courseId])
+  @@map("elective_option")
+}
+
+model ElectiveOptionPrerequisite {
+  optionId String
+  option ElectiveOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  entryId String
+  entry CurriculumCourse @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@id([optionId, entryId])
+  @@map("elective_option_prerequisite")
+}
+
+/// Curso que la comunidad propone como opción de un grupo de electivos. Lo revisa un
+/// editor o admin; al aceptarlo se agrega como opción del grupo.
+model ElectiveProposal {
+  id           String        @id
+  curriculumId String
+  groupId      String
+  group        ElectiveGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  /// Curso existente de la universidad; null si se propone por nombre.
+  courseId     String?
+  course       Course?       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseName   String
+  courseCode   String?
+  note         String?
+  /// pending | accepted | rejected
+  status       String        @default("pending")
+  /// Si la cuenta se elimina, la propuesta queda sin autor registrado.
+  proposerId   String?
+  proposer     User?         @relation("electiveProposals", fields: [proposerId], references: [id], onDelete: SetNull)
+  reviewerId   String?
+  reviewNote   String?
+  reviewedAt   DateTime?
+  createdAt    DateTime      @default(now())
+
+  @@index([status, createdAt])
+  @@index([groupId])
+  @@index([proposerId])
+  @@map("elective_proposal")
+}
+
+model Concentration {
+  id String @id
+  curriculumId String
+  curriculum Curriculum @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
+  name String
+  description String?
+  requiredCredits Int
+  courses ConcentrationCourse[]
+
+  @@unique([curriculumId, name])
+  @@map("concentration")
+}
+
+model ConcentrationCourse {
+  concentrationId String
+  concentration Concentration @relation(fields: [concentrationId], references: [id], onDelete: Cascade)
+  courseId String
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([concentrationId, courseId])
+  @@map("concentration_course")
 }
 
 model CurriculumPrerequisite {

@@ -13,6 +13,7 @@ import { Username } from '../../domain/model/username.js';
 import type {
   InstitutionalDomainRepository,
   StudentVerificationRepository,
+  TeamRepository,
   UserAccountRepository,
 } from '../../domain/ports/repositories.js';
 import { AssignRole } from './assign-role.js';
@@ -48,6 +49,31 @@ class InMemoryAccounts implements UserAccountRepository {
   }
   async save(account: UserAccount) {
     this.items.set(account.id, account);
+  }
+}
+
+class InMemoryTeam implements TeamRepository {
+  constructor(private readonly accounts: InMemoryAccounts) {}
+  async listStaff() {
+    return [];
+  }
+  async search() {
+    return [];
+  }
+  async history() {
+    return [];
+  }
+  async change(input: {
+    targetId: string;
+    actorId: string | null;
+    role: 'user' | 'editor' | 'moderator' | 'admin';
+  }) {
+    const account = await this.accounts.findById(input.targetId);
+    if (!account) throw new Error('Cuenta inexistente');
+    const previousRole = account.role.value;
+    account.assignRole(Role.parse(input.role));
+    await this.accounts.save(account);
+    return { id: account.id, role: input.role, previousRole };
   }
 }
 
@@ -107,7 +133,7 @@ describe('VerifyStudentFromEmail', () => {
 
 describe('AssignRole', () => {
   const accounts = new InMemoryAccounts();
-  const useCase = new AssignRole(accounts);
+  const useCase = new AssignRole(accounts, new InMemoryTeam(accounts));
 
   beforeEach(() => {
     accounts.items.clear();

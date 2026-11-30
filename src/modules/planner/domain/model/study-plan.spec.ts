@@ -16,6 +16,42 @@ const entry = (
 ): PlanEntry => ({ entryId, status, period, enrollment });
 
 describe('StudyPlan', () => {
+  it('valida elección de curso, grupo y duplicados', () => {
+    const opts = {
+      baseRevision: 0,
+      validEntryIds,
+      now,
+      universityCourseIds: new Set(['u1', 'u2']),
+      eligibility: new Map([
+        ['a', new Set(['u1'])],
+        ['b', new Set(['u1', 'u2'])],
+      ]),
+    };
+    expect(() =>
+      fresh().replace(
+        [{ ...entry('c', 'pending'), chosenCourseId: 'u1' }],
+        opts,
+      ),
+    ).toThrow(InvalidPlanError);
+    expect(() =>
+      fresh().replace(
+        [{ ...entry('a', 'pending'), chosenCourseId: 'u2' }],
+        opts,
+      ),
+    ).toThrow(InvalidPlanError);
+    expect(() =>
+      fresh().replace(
+        [
+          { ...entry('a', 'pending'), chosenCourseId: 'u1' },
+          { ...entry('b', 'pending'), chosenCourseId: 'u1' },
+        ],
+        opts,
+      ),
+    ).toThrow(/dos espacios/);
+    const plan = fresh();
+    plan.replace([{ ...entry('a', 'pending'), chosenCourseId: 'u1' }], opts);
+    expect(plan.snapshot().entries[0].chosenCourseId).toBe('u1');
+  });
   it('guarda solo lo que no es el valor por defecto y sube la revisión', () => {
     const plan = fresh();
     plan.replace(

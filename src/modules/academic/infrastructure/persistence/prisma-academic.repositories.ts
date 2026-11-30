@@ -170,6 +170,15 @@ function toCourse(row: {
   });
 }
 
+/** Ver `withExtras`: electivos y concentraciones van en consultas aparte. */
+const GROUPS_INCLUDE = {
+  include: { options: { include: { prerequisites: true } } },
+  orderBy: { position: 'asc' },
+} satisfies Prisma.ElectiveGroupFindManyArgs;
+const CONCENTRATIONS_INCLUDE = {
+  include: { courses: true },
+} satisfies Prisma.ConcentrationFindManyArgs;
+
 const CURRICULUM_INCLUDE = {
   entries: {
     include: {
@@ -183,12 +192,37 @@ const CURRICULUM_INCLUDE = {
 export class PrismaCurriculumRepository implements CurriculumRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  async listDraftIds(): Promise<string[]> {
+    return (
+      await this.prisma.curriculum.findMany({
+        where: { status: 'draft' },
+        select: { id: true },
+      })
+    ).map((x) => x.id);
+  }
+
   async findById(id: string): Promise<Curriculum | null> {
     const row = await this.prisma.curriculum.findUnique({
       where: { id },
       include: CURRICULUM_INCLUDE,
     });
-    return row ? toCurriculum(row) : null;
+    return row ? toCurriculum(await this.withExtras(row)) : null;
+  }
+
+  /**
+   * En una sola consulta Prisma lanza todas las subconsultas a la vez y la base local de
+   * desarrollo (PGlite) se cae; en secuencia funciona igual en Postgres.
+   */
+  private async withExtras<T extends { id: string }>(row: T) {
+    const electiveGroups = await this.prisma.electiveGroup.findMany({
+      where: { curriculumId: row.id },
+      ...GROUPS_INCLUDE,
+    });
+    const concentrations = await this.prisma.concentration.findMany({
+      where: { curriculumId: row.id },
+      ...CONCENTRATIONS_INCLUDE,
+    });
+    return { ...row, electiveGroups, concentrations };
   }
 
   async findBySlug(
@@ -199,7 +233,7 @@ export class PrismaCurriculumRepository implements CurriculumRepository {
       where: { programId_slug: { programId, slug } },
       include: CURRICULUM_INCLUDE,
     });
-    return row ? toCurriculum(row) : null;
+    return row ? toCurriculum(await this.withExtras(row)) : null;
   }
 
   async save(c: Curriculum): Promise<void> {
@@ -215,42 +249,134 @@ export class PrismaCurriculumRepository implements CurriculumRepository {
     };
     const entryIds = c.entries.map((e) => e.id);
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.curriculum.upsert({
-        where: { id: c.id },
-        create: { id: c.id, ...data },
-        update: data,
-      });
-      // Entradas que ya no están (sus prerrequisitos se borran en cascada).
-      await tx.curriculumCourse.deleteMany({
-        where: { curriculumId: c.id, id: { notIn: entryIds } },
-      });
-      for (const e of c.entries) {
-        const entry = {
-          courseId: e.courseId,
-          label: e.label,
-          kind: e.kind,
-          term: e.term,
-          credits: e.credits,
-          minCredits: e.minCredits,
-          position: e.position,
-        };
-        await tx.curriculumCourse.upsert({
-          where: { id: e.id },
-          create: { id: e.id, curriculumId: c.id, ...entry },
-          update: entry,
+    await this.prisma.$transaction(
+      async (tx) => {
+        await tx.curriculum.upsert({
+          where: { id: c.id },
+          create: { id: c.id, ...data },
+          update: data,
         });
-      }
-      await tx.curriculumPrerequisite.deleteMany({
-        where: { entryId: { in: entryIds } },
-      });
-      const links = c.entries.flatMap((e) =>
-        e.prerequisites.map((requiresId) => ({ entryId: e.id, requiresId })),
-      );
-      if (links.length > 0) {
-        await tx.curriculumPrerequisite.createMany({ data: links });
-      }
-    });
+        // Entradas que ya no están (sus prerrequisitos se borran en cascada).
+        await tx.curriculumCourse.deleteMany({
+          where: { curriculumId: c.id, id: { notIn: entryIds } },
+        });
+        for (const e of c.entries) {
+          const entry = {
+            courseId: e.courseId,
+            label: e.label,
+            kind: e.kind,
+            term: e.term,
+            credits: e.credits,
+            minCredits: e.minCredits,
+            position: e.position,
+            electiveGroupId: null,
+          };
+          await tx.curriculumCourse.upsert({
+            where: { id: e.id },
+            create: { id: e.id, curriculumId: c.id, ...entry },
+            update: entry,
+          });
+        }
+        await tx.curriculumPrerequisite.deleteMany({
+          where: { entryId: { in: entryIds } },
+        });
+        const links = c.entries.flatMap((e) =>
+          e.prerequisites.map((requiresId) => ({ entryId: e.id, requiresId })),
+        );
+        if (links.length > 0) {
+          await tx.curriculumPrerequisite.createMany({ data: links });
+        }
+        await tx.electiveGroup.deleteMany({
+          where: {
+            curriculumId: c.id,
+            id: { notIn: c.electiveGroups.map((g) => g.id) },
+          },
+        });
+        for (const g of c.electiveGroups) {
+          await tx.electiveGroup.upsert({
+            where: { id: g.id },
+            create: {
+              id: g.id,
+              curriculumId: c.id,
+              name: g.name,
+              kind: g.kind,
+              description: g.description,
+              position: g.position,
+            },
+            update: {
+              name: g.name,
+              kind: g.kind,
+              description: g.description,
+              position: g.position,
+            },
+          });
+          await tx.electiveOption.deleteMany({
+            where: { groupId: g.id, id: { notIn: g.options.map((o) => o.id) } },
+          });
+          for (const o of g.options) {
+            await tx.electiveOption.upsert({
+              where: { id: o.id },
+              create: {
+                id: o.id,
+                groupId: g.id,
+                courseId: o.courseId,
+                credits: o.credits,
+              },
+              update: { credits: o.credits },
+            });
+            await tx.electiveOptionPrerequisite.deleteMany({
+              where: { optionId: o.id },
+            });
+            if (o.requires.length)
+              await tx.electiveOptionPrerequisite.createMany({
+                data: o.requires.map((entryId) => ({
+                  optionId: o.id,
+                  entryId,
+                })),
+              });
+          }
+        }
+        for (const e of c.entries.filter((entry) => entry.electiveGroupId))
+          await tx.curriculumCourse.update({
+            where: { id: e.id },
+            data: { electiveGroupId: e.electiveGroupId },
+          });
+        await tx.concentration.deleteMany({
+          where: {
+            curriculumId: c.id,
+            id: { notIn: c.concentrations.map((x) => x.id) },
+          },
+        });
+        for (const concentration of c.concentrations) {
+          await tx.concentration.upsert({
+            where: { id: concentration.id },
+            create: {
+              id: concentration.id,
+              curriculumId: c.id,
+              name: concentration.name,
+              description: concentration.description,
+              requiredCredits: concentration.requiredCredits,
+            },
+            update: {
+              name: concentration.name,
+              description: concentration.description,
+              requiredCredits: concentration.requiredCredits,
+            },
+          });
+          await tx.concentrationCourse.deleteMany({
+            where: { concentrationId: concentration.id },
+          });
+          if (concentration.courseIds.length)
+            await tx.concentrationCourse.createMany({
+              data: concentration.courseIds.map((courseId) => ({
+                concentrationId: concentration.id,
+                courseId,
+              })),
+            });
+        }
+      },
+      { timeout: 120_000 },
+    );
   }
 }
 
@@ -264,6 +390,26 @@ function toCurriculum(row: {
   sourceUrl: string | null;
   status: string;
   notes: string | null;
+  electiveGroups: {
+    id: string;
+    name: string;
+    kind: string;
+    description: string | null;
+    position: number;
+    options: {
+      id: string;
+      courseId: string;
+      credits: number | null;
+      prerequisites: { entryId: string }[];
+    }[];
+  }[];
+  concentrations: {
+    id: string;
+    name: string;
+    description: string | null;
+    requiredCredits: number;
+    courses: { courseId: string }[];
+  }[];
   entries: {
     id: string;
     courseId: string | null;
@@ -273,6 +419,7 @@ function toCurriculum(row: {
     credits: number | null;
     minCredits: number | null;
     position: number;
+    electiveGroupId: string | null;
     course: { name: string } | null;
     prerequisites: { requiresId: string }[];
   }[];
@@ -286,6 +433,26 @@ function toCurriculum(row: {
     sourceUrl: row.sourceUrl,
     status: row.status as CurriculumStatus,
     notes: row.notes,
+    electiveGroups: row.electiveGroups.map((g) => ({
+      id: g.id,
+      name: g.name,
+      kind: g.kind as 'free' | 'restricted',
+      description: g.description,
+      position: g.position,
+      options: g.options.map((o) => ({
+        id: o.id,
+        courseId: o.courseId,
+        credits: o.credits,
+        requires: o.prerequisites.map((p) => p.entryId),
+      })),
+    })),
+    concentrations: row.concentrations.map((c) => ({
+      id: c.id,
+      name: c.name,
+      description: c.description,
+      requiredCredits: c.requiredCredits,
+      courseIds: c.courses.map((x) => x.courseId),
+    })),
     entries: row.entries.map((e) => ({
       id: e.id,
       courseId: e.courseId,
@@ -296,6 +463,7 @@ function toCurriculum(row: {
       credits: e.credits,
       minCredits: e.minCredits,
       position: e.position,
+      electiveGroupId: e.electiveGroupId,
       prerequisites: e.prerequisites.map((p) => p.requiresId),
     })),
   });

@@ -1,6 +1,7 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import type { z } from 'zod';
 import { ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Public } from '../../../identity/index.js';
 import { AcademicQueries } from '../../application/ports/academic-queries.js';
 import {
@@ -9,6 +10,8 @@ import {
 } from '../../domain/errors/academic.errors.js';
 import {
   courseView,
+  courseSearchQuery,
+  courseSearchResults,
   curriculumView,
   searchQuery,
   searchResults,
@@ -34,6 +37,17 @@ export class ExplorerController {
   @ApiOkResponse({ standardSchema: universityList })
   universities() {
     return this.queries.listUniversities({ includeDrafts: false });
+  }
+
+  @Get('universities/:university/courses')
+  @Throttle({ default: { limit: 60, ttl: 600_000 } })
+  @ApiOkResponse({ standardSchema: courseSearchResults })
+  searchCourses(
+    @Param('university') university: string,
+    @Query({ schema: courseSearchQuery })
+    query: z.infer<typeof courseSearchQuery>,
+  ) {
+    return this.queries.searchUniversityCourses(university, query.query, false);
   }
 
   /** Malla publicada completa: cursos por ciclo y prerrequisitos. */

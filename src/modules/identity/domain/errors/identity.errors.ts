@@ -22,7 +22,7 @@ export class InvalidRoleError extends DomainError {
   readonly code = 'identity.invalid_role';
   readonly kind = 'validation';
   constructor(raw: string) {
-    super(`"${raw}" no es un rol válido (user, moderator, admin)`);
+    super(`"${raw}" no es un rol válido (user, editor, moderator, admin)`);
   }
 }
 

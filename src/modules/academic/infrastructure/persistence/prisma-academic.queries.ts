@@ -19,6 +19,29 @@ import type {
 const published = (includeDrafts: boolean) =>
   includeDrafts ? {} : { status: 'published' };
 
+/**
+ * Electivos y concentraciones se cargan aparte (`withExtras`): en una sola consulta Prisma
+ * lanza todas las subconsultas a la vez, y la base local de desarrollo (PGlite) se cae.
+ */
+const CURRICULUM_EXTRAS_INCLUDE = {
+  electiveGroups: {
+    include: {
+      options: {
+        include: {
+          course: { select: { code: true, name: true } },
+          prerequisites: { select: { entryId: true } },
+        },
+      },
+    },
+    orderBy: { position: 'asc' },
+  },
+  concentrations: {
+    include: {
+      courses: { include: { course: { select: { code: true, name: true } } } },
+    },
+  },
+} satisfies Prisma.CurriculumInclude;
+
 const CURRICULUM_VIEW_INCLUDE = {
   program: {
     select: {
@@ -41,6 +64,58 @@ const CURRICULUM_VIEW_INCLUDE = {
 
 export class PrismaAcademicQueries implements AcademicQueries {
   constructor(private readonly prisma: PrismaService) {}
+
+  async listUniversityCourseIds(universityId: string): Promise<string[]> {
+    return (
+      await this.prisma.course.findMany({
+        where: { universityId },
+        select: { id: true },
+      })
+    ).map((x) => x.id);
+  }
+
+  async searchUniversityCourses(
+    university: string,
+    query: string,
+    includeDrafts: boolean,
+  ) {
+    return this.prisma.course.findMany({
+      where: {
+        university: { slug: university },
+        AND: [
+          {
+            OR: [
+              { name: { contains: query, mode: 'insensitive' } },
+              { code: { contains: query, mode: 'insensitive' } },
+            ],
+          },
+          ...(includeDrafts
+            ? []
+            : [
+                {
+                  OR: [
+                    {
+                      entries: {
+                        some: { curriculum: { status: 'published' } },
+                      },
+                    },
+                    {
+                      electiveOptions: {
+                        some: {
+                          group: { curriculum: { status: 'published' } },
+                        },
+                      },
+                    },
+                  ],
+                },
+              ]),
+        ],
+      },
+      select: { id: true, code: true, name: true },
+      take: 20,
+      orderBy: { name: 'asc' },
+    });
+  }
 
   search(filters: SearchFilters): Promise<SearchResults> {
     return searchAcademic(this.prisma, filters);
@@ -110,7 +185,7 @@ export class PrismaAcademicQueries implements AcademicQueries {
       },
       include: CURRICULUM_VIEW_INCLUDE,
     });
-    return row ? toView(row) : null;
+    return row ? toView(await this.withExtras(row)) : null;
   }
 
   async getCurriculumById(id: string): Promise<CurriculumView | null> {
@@ -118,7 +193,20 @@ export class PrismaAcademicQueries implements AcademicQueries {
       where: { id },
       include: CURRICULUM_VIEW_INCLUDE,
     });
-    return row ? toView(row) : null;
+    return row ? toView(await this.withExtras(row)) : null;
+  }
+
+  /** Agrega grupos de electivos y concentraciones, en consultas secuenciales. */
+  private async withExtras<T extends { id: string }>(row: T) {
+    const electiveGroups = await this.prisma.electiveGroup.findMany({
+      where: { curriculumId: row.id },
+      ...CURRICULUM_EXTRAS_INCLUDE.electiveGroups,
+    });
+    const concentrations = await this.prisma.concentration.findMany({
+      where: { curriculumId: row.id },
+      ...CURRICULUM_EXTRAS_INCLUDE.concentrations,
+    });
+    return { ...row, electiveGroups, concentrations };
   }
 
   async getCourse(
@@ -167,6 +255,23 @@ export class PrismaAcademicQueries implements AcademicQueries {
             },
           },
         },
+        electiveOptions: {
+          where: { group: { curriculum: published(includeDrafts) } },
+          include: {
+            group: {
+              include: {
+                curriculum: {
+                  include: { program: { select: { slug: true, name: true } } },
+                },
+              },
+            },
+            prerequisites: {
+              include: {
+                entry: { include: { course: { select: { name: true } } } },
+              },
+            },
+          },
+        },
       },
     });
     if (!course) return null;
@@ -203,7 +308,32 @@ export class PrismaAcademicQueries implements AcademicQueries {
           kind: e.kind as EntryKind,
           prerequisites: e.prerequisites.map((p) => ref(p.requires)),
           unlocks: e.requiredBy.map((p) => ref(p.entry)),
-        })),
+        }))
+        .concat(
+          course.electiveOptions.map((o) => ({
+            curriculum: {
+              id: o.group.curriculum.id,
+              slug: o.group.curriculum.slug,
+              name: `Opción de ${o.group.name} · ${o.group.curriculum.name}`,
+              status: o.group.curriculum.status as CurriculumStatus,
+              origin: o.group.curriculum.origin as CurriculumOrigin,
+            },
+            program: o.group.curriculum.program,
+            term: 0,
+            credits: o.credits,
+            minCredits: null,
+            kind: 'elective' as EntryKind,
+            electiveGroupName: o.group.name,
+            prerequisites: o.prerequisites.map((p) =>
+              ref({
+                courseId: p.entry.courseId,
+                label: p.entry.label,
+                course: p.entry.course,
+              }),
+            ),
+            unlocks: [],
+          })),
+        ),
     };
   }
 }
@@ -238,8 +368,32 @@ type CurriculumRow = {
     credits: number | null;
     minCredits: number | null;
     position: number;
+    electiveGroupId: string | null;
     course: { code: string | null; name: string } | null;
     prerequisites: { requiresId: string }[];
+  }[];
+  electiveGroups: {
+    id: string;
+    name: string;
+    kind: string;
+    description: string | null;
+    options: {
+      id: string;
+      courseId: string;
+      credits: number | null;
+      course: { code: string | null; name: string };
+      prerequisites: { entryId: string }[];
+    }[];
+  }[];
+  concentrations: {
+    id: string;
+    name: string;
+    description: string | null;
+    requiredCredits: number;
+    courses: {
+      courseId: string;
+      course: { code: string | null; name: string };
+    }[];
   }[];
 };
 
@@ -255,6 +409,7 @@ function toView(row: CurriculumRow): CurriculumView {
     credits: e.credits,
     minCredits: e.minCredits,
     position: e.position,
+    electiveGroupId: e.electiveGroupId,
     prerequisites: e.prerequisites.map((p) => p.requiresId),
   }));
   return {
@@ -276,5 +431,30 @@ function toView(row: CurriculumRow): CurriculumView {
     terms: entries.reduce((max, e) => Math.max(max, e.term), 0),
     totalCredits: entries.reduce((sum, e) => sum + (e.credits ?? 0), 0),
     entries,
+    electiveGroups: row.electiveGroups.map((g) => ({
+      id: g.id,
+      name: g.name,
+      kind: g.kind as 'free' | 'restricted',
+      description: g.description,
+      options: g.options.map((o) => ({
+        id: o.id,
+        courseId: o.courseId,
+        code: o.course.code,
+        name: o.course.name,
+        credits: o.credits,
+        requires: o.prerequisites.map((p) => p.entryId),
+      })),
+    })),
+    concentrations: row.concentrations.map((c) => ({
+      id: c.id,
+      name: c.name,
+      description: c.description,
+      requiredCredits: c.requiredCredits,
+      courses: c.courses.map((x) => ({
+        courseId: x.courseId,
+        code: x.course.code,
+        name: x.course.name,
+      })),
+    })),
   };
 }

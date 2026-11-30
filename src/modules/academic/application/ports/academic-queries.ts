@@ -49,6 +49,30 @@ export interface CurriculumEntryView {
   position: number;
   /** Ids de entradas de esta malla. */
   prerequisites: string[];
+  electiveGroupId: string | null;
+}
+
+export interface ElectiveGroupView {
+  id: string;
+  name: string;
+  kind: 'restricted' | 'free';
+  description: string | null;
+  options: {
+    id: string;
+    courseId: string;
+    code: string | null;
+    name: string;
+    credits: number | null;
+    requires: string[];
+  }[];
+}
+
+export interface ConcentrationView {
+  id: string;
+  name: string;
+  description: string | null;
+  requiredCredits: number;
+  courses: { courseId: string; code: string | null; name: string }[];
 }
 
 export interface CurriculumView extends CurriculumSummary {
@@ -65,6 +89,8 @@ export interface CurriculumView extends CurriculumSummary {
   terms: number;
   totalCredits: number;
   entries: CurriculumEntryView[];
+  electiveGroups: ElectiveGroupView[];
+  concentrations: ConcentrationView[];
 }
 
 export interface CourseAppearance {
@@ -80,6 +106,7 @@ export interface CourseAppearance {
   credits: number | null;
   minCredits: number | null;
   kind: EntryKind;
+  electiveGroupName?: string | null;
   prerequisites: { courseId: string | null; name: string }[];
   unlocks: { courseId: string | null; name: string }[];
 }
@@ -129,6 +156,12 @@ export interface SearchResults {
 }
 
 export abstract class AcademicQueries {
+  abstract listUniversityCourseIds(universityId: string): Promise<string[]>;
+  abstract searchUniversityCourses(
+    university: string,
+    query: string,
+    includeDrafts: boolean,
+  ): Promise<{ id: string; code: string | null; name: string }[]>;
   /** Búsqueda pública; ignora mayúsculas y tildes. */
   abstract search(filters: SearchFilters): Promise<SearchResults>;
   abstract listCountries(): Promise<{ code: string; name: string }[]>;

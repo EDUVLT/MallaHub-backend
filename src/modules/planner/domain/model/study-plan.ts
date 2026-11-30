@@ -31,6 +31,7 @@ export interface PlanEntry {
   /** Período de la última matrícula (o en que se planea llevar). */
   period: string | null;
   enrollment: number;
+  chosenCourseId?: string | null;
 }
 
 export interface StudyPlanProps {
@@ -85,12 +86,19 @@ export class StudyPlan {
    */
   replace(
     entries: PlanEntry[],
-    opts: { baseRevision: number; validEntryIds: Set<string>; now: Date },
+    opts: {
+      baseRevision: number;
+      validEntryIds: Set<string>;
+      now: Date;
+      eligibility?: Map<string, Set<string>>;
+      universityCourseIds?: Set<string>;
+    },
   ): void {
     if (opts.baseRevision !== this.props.revision) {
       throw new PlanConflictError();
     }
     const seen = new Set<string>();
+    const chosen = new Set<string>();
     const next: PlanEntry[] = [];
     for (const e of entries) {
       if (!opts.validEntryIds.has(e.entryId)) {
@@ -102,6 +110,18 @@ export class StudyPlan {
         throw new InvalidPlanError('El plan repite un curso');
       }
       seen.add(e.entryId);
+      if (e.chosenCourseId) {
+        const allowed = opts.eligibility?.get(e.entryId);
+        if (!allowed?.has(e.chosenCourseId))
+          throw new InvalidPlanError(
+            'El curso elegido no es válido para este espacio electivo',
+          );
+        if (chosen.has(e.chosenCourseId))
+          throw new InvalidPlanError(
+            'Un curso no puede llenar dos espacios electivos',
+          );
+        chosen.add(e.chosenCourseId);
+      }
       if (!PLAN_STATUSES.includes(e.status)) {
         throw new InvalidPlanError('Estado de curso no válido');
       }
@@ -121,12 +141,13 @@ export class StudyPlan {
         );
       }
       // Un curso pendiente sin período es el valor por defecto: no se guarda.
-      if (e.status === 'pending' && !period) continue;
+      if (e.status === 'pending' && !period && !e.chosenCourseId) continue;
       next.push({
         entryId: e.entryId,
         status: e.status,
         period,
         enrollment: e.enrollment,
+        ...(e.chosenCourseId ? { chosenCourseId: e.chosenCourseId } : {}),
       });
     }
     this.props = {

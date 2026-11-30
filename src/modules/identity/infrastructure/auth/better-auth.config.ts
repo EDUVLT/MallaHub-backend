@@ -27,7 +27,7 @@ export interface AuthDeps {
  *   el correo con un código de 6 dígitos (plugin emailOTP).
  * - Recuperación de contraseña también por código.
  * - Nombre de usuario único y obligatorio, que se puede cambiar (plugin username).
- * - Roles user / moderator / admin (plugin admin).
+ * - Roles user / editor / moderator / admin (plugin admin).
  * - El usuario puede eliminar su cuenta confirmando su contraseña.
  */
 export function createAuth(deps: AuthDeps) {
