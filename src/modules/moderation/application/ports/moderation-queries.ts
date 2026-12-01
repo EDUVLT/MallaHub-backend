@@ -16,6 +16,7 @@ export interface OpenReport {
 
 export interface HistoryEntry {
   id: string;
+  curriculum: { id: string; name: string; slug: string } | null;
   action: ModerationAction;
   actor: string;
   target: { type: ReportTarget; id: string; label: string };

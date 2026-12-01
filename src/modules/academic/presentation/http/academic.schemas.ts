@@ -130,6 +130,7 @@ export const courseView = z
     }),
     appearances: z.array(
       z.object({
+        code: z.string().nullable(),
         curriculum: curriculumSummary.pick({
           id: true,
           slug: true,
@@ -266,6 +267,7 @@ export const addEntryBody = z
 
 export const updateEntryBody = z
   .object({
+    code: z.string().max(20).nullish(),
     term: z.number().int().min(1).max(MAX_TERM).optional(),
     credits: z.number().int().min(0).max(MAX_CREDITS).nullish(),
     minCredits: z.number().int().min(1).max(MAX_MIN_CREDITS).nullish(),

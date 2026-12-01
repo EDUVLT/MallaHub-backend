@@ -161,8 +161,31 @@ export class PrismaModerationQueries implements ModerationQueries {
       take: filters.limit,
       include: { actor: { select: { username: true, name: true } } },
     });
+    const resourceIds = [
+      ...new Set(
+        rows
+          .filter((row) => row.targetType === 'resource')
+          .map((row) => row.targetId),
+      ),
+    ];
+    const resources = resourceIds.length
+      ? await this.prisma.resource.findMany({
+          where: { id: { in: resourceIds } },
+          select: {
+            id: true,
+            curriculum: { select: { id: true, name: true, slug: true } },
+          },
+        })
+      : [];
+    const curriculumByResource = new Map(
+      resources.map((resource) => [resource.id, resource.curriculum]),
+    );
     return rows.map((r) => ({
       id: r.id,
+      curriculum:
+        r.targetType === 'resource'
+          ? (curriculumByResource.get(r.targetId) ?? null)
+          : null,
       action: r.action as ModerationAction,
       actor: handle(r.actor) ?? 'Cuenta eliminada',
       target: {

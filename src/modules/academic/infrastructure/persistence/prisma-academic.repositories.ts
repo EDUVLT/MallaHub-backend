@@ -262,6 +262,7 @@ export class PrismaCurriculumRepository implements CurriculumRepository {
         });
         for (const e of c.entries) {
           const entry = {
+            code: e.code,
             courseId: e.courseId,
             label: e.label,
             kind: e.kind,
@@ -412,6 +413,7 @@ function toCurriculum(row: {
   }[];
   entries: {
     id: string;
+    code: string | null;
     courseId: string | null;
     label: string | null;
     kind: string;
@@ -455,6 +457,7 @@ function toCurriculum(row: {
     })),
     entries: row.entries.map((e) => ({
       id: e.id,
+      code: e.code,
       courseId: e.courseId,
       displayName: e.course?.name ?? e.label ?? '',
       label: e.label,

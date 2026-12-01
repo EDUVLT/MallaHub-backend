@@ -94,6 +94,7 @@ export interface CurriculumView extends CurriculumSummary {
 }
 
 export interface CourseAppearance {
+  code: string | null;
   curriculum: {
     id: string;
     slug: string;
@@ -156,6 +157,10 @@ export interface SearchResults {
 }
 
 export abstract class AcademicQueries {
+  abstract curriculumContainsPublishedCourse(
+    curriculumId: string,
+    courseId: string,
+  ): Promise<boolean>;
   abstract listUniversityCourseIds(universityId: string): Promise<string[]>;
   abstract searchUniversityCourses(
     university: string,

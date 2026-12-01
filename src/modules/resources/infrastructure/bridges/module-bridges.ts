@@ -46,4 +46,13 @@ export class AcademicCourseCatalog implements CourseCatalog {
       null
     );
   }
+  curriculumContainsPublishedCourse(
+    curriculumId: string,
+    courseId: string,
+  ): Promise<boolean> {
+    return this.academic.curriculumContainsPublishedCourse(
+      curriculumId,
+      courseId,
+    );
+  }
 }

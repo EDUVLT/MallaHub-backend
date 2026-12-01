@@ -21,6 +21,7 @@ export class PrismaResourceRepository implements ResourceRepository {
     const p = resource.snapshot();
     const data = {
       courseId: p.courseId,
+      curriculumId: p.curriculumId,
       uploaderId: p.uploaderId || null,
       kind: p.kind,
       title: p.title,
@@ -58,6 +59,7 @@ export class PrismaResourceRepository implements ResourceRepository {
 function toDomain(row: ResourceRow): Resource {
   return Resource.restore(row.id, {
     courseId: row.courseId,
+    curriculumId: row.curriculumId,
     uploaderId: row.uploaderId ?? '',
     kind: row.kind as ResourceKind,
     title: row.title,

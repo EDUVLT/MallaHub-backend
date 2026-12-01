@@ -51,6 +51,26 @@ describe('Slug', () => {
 });
 
 describe('Curriculum', () => {
+  it('normaliza y reserva el código por malla al crear o editar entradas', () => {
+    const { c, p1, p2 } = malla();
+    c.updateEntry(p1.id, { code: ' cs 3026 ' });
+    expect(c.entries.find((entry) => entry.id === p1.id)?.code).toBe('CS3026');
+    expect(() => c.updateEntry(p2.id, { code: 'cs3026' })).toThrow(
+      InvalidAcademicDataError,
+    );
+    expect(() =>
+      c.addEntry({
+        id: id(),
+        course: { id: 'otro', name: 'Otro' },
+        code: 'CS 3026',
+        kind: 'required',
+        term: 3,
+      }),
+    ).toThrow(InvalidAcademicDataError);
+    c.updateEntry(p1.id, { code: null });
+    c.updateEntry(p2.id, { code: 'cs3026' });
+    expect(c.entries.find((entry) => entry.id === p2.id)?.code).toBe('CS3026');
+  });
   it('mantiene nombres de grupos únicos y desagrupa al borrarlos', () => {
     const { c } = malla();
     const slot = c.addEntry({

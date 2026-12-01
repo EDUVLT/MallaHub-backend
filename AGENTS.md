@@ -73,6 +73,7 @@ Unit tests sit beside the code as `*.spec.ts` and e2e tests are in `test/` (`pnp
 ## Módulo academic (Fase 2)
 
 - Modelo: `Country` → `University` → `Program` (carrera) → `Curriculum` (malla, una versión: 2021, 2025...). `Course` es el curso como concepto de la universidad; `CurriculumCourse` es su aparición en una malla (ciclo, créditos, obligatorio/electivo). Un electivo sin curso fijo es una entrada con `label` y sin `courseId`.
+- El código que se muestra pertenece a `CurriculumCourse`: puede cambiar entre mallas aunque compartan `Course`; las lecturas respaldan códigos antiguos con `course.code`.
 - `Curriculum` es el agregado con las reglas (`domain/model/curriculum.ts`): un curso una vez por malla; prerrequisito = otra entrada de la **misma malla** y de un **ciclo anterior** (eso también impide ciclos); mover un curso de ciclo no puede romper prerrequisitos; publicar exige cursos; `official` exige `sourceUrl` y nunca se asigna solo.
 - Requisitos de una entrada = sus prerrequisitos (todos, Y lógico) **y**, opcionalmente, `minCredits`: créditos aprobados mínimos para llevarlo.
 - Lecturas por `AcademicQueries` (CQRS ligero, sin pasar por agregados). Público: `/api/academic/*`, solo mallas `published`. Gestión: `/api/admin/academic/*`, `@Roles(['editor', 'admin'])`, incluye borradores.
@@ -99,6 +100,7 @@ Las entradas históricas de `moderation_entry` se conservan sin cambios: son
 instantáneas de solo adición, y `course_merge` permite rastrear el antiguo id.
 
 - `Resource` (`domain/model/resource.ts`) es el agregado: un recurso pertenece a un curso. Tipos (`kind`, qué es): sílabo, apuntes, diapositivas, ejercicios, examen, proyecto, bibliografía, video, herramienta y otro. Cualquier tipo llega como archivo o como enlace.
+- `Resource.curriculumId` es opcional: si existe, la malla debe estar publicada y contener el curso. Al filtrar por malla se incluyen también los recursos generales (`null`).
 - Licencia obligatoria, decidida por la procedencia (`authorship`):
   - `own` / `third_party`: licencia abierta (Creative Commons o CC0); de terceros exige autor y fuente.
   - `institution`: solo sílabos, con fuente → `institutional`.

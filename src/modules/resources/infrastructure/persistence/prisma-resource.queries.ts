@@ -16,6 +16,7 @@ import type {
 } from '../../domain/model/resource.js';
 
 const SUMMARY_SELECT = {
+  curriculum: { select: { id: true, name: true, slug: true } },
   id: true,
   kind: true,
   title: true,
@@ -49,6 +50,7 @@ const COURSE_SELECT = {
 
 function summary(row: SummaryRow): ResourceSummary {
   return {
+    curriculum: row.curriculum,
     likes: row.votes.filter((vote) => vote.value === 'up').length,
     dislikes: row.votes.filter((vote) => vote.value === 'down').length,
     id: row.id,
@@ -87,6 +89,9 @@ export class PrismaResourceQueries implements ResourceQueries {
       where: {
         courseId,
         status: 'approved',
+        ...(filters.curriculumId && {
+          OR: [{ curriculumId: filters.curriculumId }, { curriculumId: null }],
+        }),
         ...(filters.kind && { kind: filters.kind }),
         ...(filters.period && { period: filters.period }),
       },

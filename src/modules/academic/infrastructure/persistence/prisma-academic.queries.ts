@@ -65,6 +65,17 @@ const CURRICULUM_VIEW_INCLUDE = {
 export class PrismaAcademicQueries implements AcademicQueries {
   constructor(private readonly prisma: PrismaService) {}
 
+  async curriculumContainsPublishedCourse(
+    curriculumId: string,
+    courseId: string,
+  ): Promise<boolean> {
+    return (
+      (await this.prisma.curriculumCourse.count({
+        where: { curriculumId, courseId, curriculum: { status: 'published' } },
+      })) > 0
+    );
+  }
+
   async listUniversityCourseIds(universityId: string): Promise<string[]> {
     return (
       await this.prisma.course.findMany({
@@ -79,42 +90,68 @@ export class PrismaAcademicQueries implements AcademicQueries {
     query: string,
     includeDrafts: boolean,
   ) {
-    return this.prisma.course.findMany({
-      where: {
-        university: { slug: university },
-        AND: [
-          {
-            OR: [
-              { name: { contains: query, mode: 'insensitive' } },
-              { code: { contains: query, mode: 'insensitive' } },
-            ],
-          },
-          ...(includeDrafts
-            ? []
-            : [
+    return this.prisma.course
+      .findMany({
+        where: {
+          university: { slug: university },
+          AND: [
+            {
+              OR: [
+                { name: { contains: query, mode: 'insensitive' } },
+                { code: { contains: query, mode: 'insensitive' } },
                 {
-                  OR: [
-                    {
-                      entries: {
-                        some: { curriculum: { status: 'published' } },
-                      },
+                  entries: {
+                    some: {
+                      code: { contains: query, mode: 'insensitive' },
+                      ...(includeDrafts
+                        ? {}
+                        : { curriculum: { status: 'published' } }),
                     },
-                    {
-                      electiveOptions: {
-                        some: {
-                          group: { curriculum: { status: 'published' } },
+                  },
+                },
+              ],
+            },
+            ...(includeDrafts
+              ? []
+              : [
+                  {
+                    OR: [
+                      {
+                        entries: {
+                          some: { curriculum: { status: 'published' } },
                         },
                       },
-                    },
-                  ],
-                },
-              ]),
-        ],
-      },
-      select: { id: true, code: true, name: true },
-      take: 20,
-      orderBy: { name: 'asc' },
-    });
+                      {
+                        electiveOptions: {
+                          some: {
+                            group: { curriculum: { status: 'published' } },
+                          },
+                        },
+                      },
+                    ],
+                  },
+                ]),
+          ],
+        },
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          entries: {
+            where: { curriculum: published(includeDrafts) },
+            orderBy: [{ curriculum: { validFrom: 'desc' } }],
+            select: { code: true },
+          },
+        },
+        take: 20,
+        orderBy: { name: 'asc' },
+      })
+      .then((rows) =>
+        rows.map(({ entries, ...course }) => ({
+          ...course,
+          code: entries[0]?.code ?? course.code,
+        })),
+      );
   }
 
   search(filters: SearchFilters): Promise<SearchResults> {
@@ -284,7 +321,14 @@ export class PrismaAcademicQueries implements AcademicQueries {
 
     return {
       id: course.id,
-      code: course.code,
+      code:
+        [...course.entries]
+          .sort(
+            (a, b) =>
+              (b.curriculum.validFrom ?? 0) - (a.curriculum.validFrom ?? 0),
+          )
+          .find((entry) => entry.curriculum.status === 'published')?.code ??
+        course.code,
       name: course.name,
       description: course.description,
       university: course.university,
@@ -294,6 +338,7 @@ export class PrismaAcademicQueries implements AcademicQueries {
             (b.curriculum.validFrom ?? 0) - (a.curriculum.validFrom ?? 0),
         )
         .map((e) => ({
+          code: e.code ?? course.code,
           curriculum: {
             id: e.curriculum.id,
             slug: e.curriculum.slug,
@@ -311,6 +356,7 @@ export class PrismaAcademicQueries implements AcademicQueries {
         }))
         .concat(
           course.electiveOptions.map((o) => ({
+            code: course.code,
             curriculum: {
               id: o.group.curriculum.id,
               slug: o.group.curriculum.slug,
@@ -361,6 +407,7 @@ type CurriculumRow = {
   };
   entries: {
     id: string;
+    code: string | null;
     courseId: string | null;
     label: string | null;
     kind: string;
@@ -401,7 +448,7 @@ function toView(row: CurriculumRow): CurriculumView {
   const entries = row.entries.map((e) => ({
     id: e.id,
     courseId: e.courseId,
-    code: e.course?.code ?? null,
+    code: e.code ?? e.course?.code ?? null,
     name: e.course?.name ?? e.label ?? '',
     isSlot: e.courseId === null,
     kind: e.kind as EntryKind,

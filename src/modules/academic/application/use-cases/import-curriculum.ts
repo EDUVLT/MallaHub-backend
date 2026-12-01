@@ -155,6 +155,7 @@ export class ImportCurriculum {
         : null;
       const entry = curriculum.addEntry({
         id: this.ids.next(),
+        code: row.code ?? course?.code,
         course: course ? { id: course.id, name: course.name } : null,
         label: row.label,
         kind: row.kind ?? 'required',
@@ -236,7 +237,13 @@ export class ImportCurriculum {
     for (const concentration of data.concentrations ?? []) {
       const courseIds: string[] = [];
       for (const ref of concentration.courses) {
+        const entry = curriculum.entries.find(
+          (item) => item.id === byKey.get(key(ref)),
+        );
         const existing =
+          (entry?.courseId
+            ? await this.courses.findById(entry.courseId)
+            : null) ??
           (await this.courses.findByCode(university.id, ref)) ??
           (await this.courses.findByName(university.id, ref));
         if (!existing)

@@ -14,6 +14,9 @@ import {
 /* ── Respuestas ─────────────────────────────────────────────────────────── */
 
 const resourceSummary = z.object({
+  curriculum: z
+    .object({ id: z.string(), name: z.string(), slug: z.string() })
+    .nullable(),
   likes: z.number().int().nonnegative(),
   dislikes: z.number().int().nonnegative(),
   id: z.string(),
@@ -121,6 +124,7 @@ const text = (max: number) => z.string().max(max).nullish();
 
 export const submitBody = z.object({
   courseId: z.string().min(1).max(64),
+  curriculumId: z.string().min(1).max(64).nullish(),
   kind: z.enum(RESOURCE_KINDS),
   title: z.string().max(160),
   description: text(2000),
@@ -143,6 +147,7 @@ export const submitBody = z.object({
 
 export const listQuery = z.object({
   courseId: z.string().min(1).max(64),
+  curriculumId: z.string().min(1).max(64).optional(),
   kind: z.enum(RESOURCE_KINDS).optional(),
   period: z.string().max(10).optional(),
 });

@@ -83,6 +83,7 @@ export interface Review {
 
 interface ResourceProps {
   courseId: string;
+  curriculumId: string | null;
   uploaderId: string;
   kind: ResourceKind;
   title: string;
@@ -109,6 +110,7 @@ interface ResourceProps {
 export interface NewResource {
   id: string;
   courseId: string;
+  curriculumId?: string | null;
   uploaderId: string;
   kind: string;
   title: string;
@@ -146,6 +148,7 @@ export class Resource extends Entity<ResourceProps> {
 
     const props: ResourceProps = {
       courseId: input.courseId,
+      curriculumId: input.curriculumId ?? null,
       uploaderId: input.uploaderId,
       kind,
       title: text(input.title, 'Título', 160, 3),

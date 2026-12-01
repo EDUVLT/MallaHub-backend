@@ -97,6 +97,15 @@ export class PrismaCourseMergeRepository extends CourseMergeRepository {
     const resources = await db.resource.count({
       where: { courseId: sourceId },
     });
+    const resourcesWithoutCurriculum = await db.resource.count({
+      where: {
+        courseId: sourceId,
+        curriculumId: { not: null },
+        curriculum: {
+          entries: { none: { courseId: { in: [sourceId, destinationId] } } },
+        },
+      },
+    });
     const resourceVotes = await db.resourceVote.count({
       where: { resource: { courseId: sourceId } },
     });
@@ -130,6 +139,7 @@ export class PrismaCourseMergeRepository extends CourseMergeRepository {
       ).length,
       proposals,
       resources,
+      resourcesWithoutCurriculum,
       resourceVotes,
       threads,
       replies,
@@ -195,6 +205,14 @@ export class PrismaCourseMergeRepository extends CourseMergeRepository {
             courseName: preview.destination.name,
             courseCode: preview.destination.code,
           },
+        });
+        await tx.resource.updateMany({
+          where: {
+            courseId: sourceId,
+            curriculumId: { not: null },
+            curriculum: { entries: { none: { courseId: destinationId } } },
+          },
+          data: { curriculumId: null },
         });
         await tx.resource.updateMany({
           where: { courseId: sourceId },

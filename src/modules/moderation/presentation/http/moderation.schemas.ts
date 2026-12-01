@@ -67,6 +67,9 @@ export const moderationHistory = z
   .array(
     z.object({
       id: z.string(),
+      curriculum: z
+        .object({ id: z.string(), name: z.string(), slug: z.string() })
+        .nullable(),
       action: z.enum(MODERATION_ACTIONS),
       actor: z.string(),
       target: z.object({

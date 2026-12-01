@@ -12,6 +12,10 @@ export abstract class VoterDirectory {
 /** Cursos del catálogo académico. Lo resuelve el módulo academic. */
 export abstract class CourseCatalog {
   abstract exists(courseId: string): Promise<boolean>;
+  abstract curriculumContainsPublishedCourse(
+    curriculumId: string,
+    courseId: string,
+  ): Promise<boolean>;
 }
 
 /** Enlace firmado para que el navegador suba el archivo directo a la API. */

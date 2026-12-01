@@ -118,9 +118,9 @@ export async function resolveCourse(
   input: { universityId: string; name: string; code?: string | null },
 ): Promise<Course> {
   const code = Course.normalizeCode(input.code);
-  const existing = code
-    ? await courses.findByCode(input.universityId, code)
-    : await courses.findByName(input.universityId, input.name.trim());
+  const existing =
+    (code ? await courses.findByCode(input.universityId, code) : null) ??
+    (await courses.findByName(input.universityId, input.name.trim()));
   if (existing) return existing;
 
   const course = Course.create({

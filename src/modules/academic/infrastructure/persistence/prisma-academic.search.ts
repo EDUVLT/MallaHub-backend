@@ -68,7 +68,10 @@ export async function searchAcademic(
                     JOIN curriculum c ON c.id = cc."curriculumId"
                     WHERE cc."courseId" = co.id AND c.status = 'published')
         AND (${norm(Prisma.sql`co.name`)} LIKE ${pattern}
-             OR ${norm(Prisma.sql`coalesce(co.code, '')`)} LIKE ${pattern})
+             OR ${norm(Prisma.sql`coalesce(co.code, '')`)} LIKE ${pattern}
+             OR EXISTS (SELECT 1 FROM curriculum_course cc2 JOIN curriculum c2 ON c2.id = cc2."curriculumId"
+                        WHERE cc2."courseId" = co.id AND c2.status = 'published'
+                          AND ${norm(Prisma.sql`coalesce(cc2.code, '')`)} LIKE ${pattern}))
       ORDER BY co.name LIMIT ${SEARCH_LIMIT}`,
   ]);
   const ids = (rows: { id: string }[]) => ({ in: rows.map((r) => r.id) });
@@ -97,7 +100,17 @@ export async function searchAcademic(
     prisma.course.findMany({
       where: { id: ids(courseIds) },
       orderBy: { name: 'asc' },
-      select: { id: true, code: true, name: true, university: universityRef },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        university: universityRef,
+        entries: {
+          where: { curriculum: { status: 'published' } },
+          orderBy: [{ curriculum: { validFrom: 'desc' } }],
+          select: { code: true },
+        },
+      },
     }),
   ]);
 
@@ -116,6 +129,9 @@ export async function searchAcademic(
           ]
         : [],
     ),
-    courses,
+    courses: courses.map(({ entries, ...course }) => ({
+      ...course,
+      code: entries[0]?.code ?? course.code,
+    })),
   };
 }

@@ -11,6 +11,7 @@ import type {
  */
 
 export interface ResourceSummary {
+  curriculum: { id: string; name: string; slug: string } | null;
   likes: number;
   dislikes: number;
   id: string;
@@ -59,6 +60,7 @@ export interface ResourceRef {
 }
 
 export interface ResourceFilters {
+  curriculumId?: string;
   kind?: ResourceKind;
   period?: string;
 }

@@ -60,6 +60,7 @@ model Curriculum {
   electiveGroups ElectiveGroup[]
   concentrations Concentration[]
   studyPlans StudyPlan[]
+  resources Resource[]
 
   @@unique([programId, slug])
   @@map("curriculum")
@@ -108,6 +109,7 @@ model CourseMerge {
 /// Aparición de un curso (o de un espacio de electivo) en una malla.
 model CurriculumCourse {
   id            String                   @id
+  code          String?
   curriculumId  String
   curriculum    Curriculum               @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
   /// null en un espacio de electivo sin curso fijo.
@@ -130,6 +132,7 @@ model CurriculumCourse {
   planEntries   StudyPlanEntry[]
 
   @@unique([curriculumId, courseId])
+  @@unique([curriculumId, code])
   @@index([curriculumId, term])
   @@map("curriculum_course")
 }

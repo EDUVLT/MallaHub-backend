@@ -23,6 +23,7 @@ import type {
 
 export interface SubmitResourceInput {
   courseId: string;
+  curriculumId?: string | null;
   kind: string;
   title: string;
   description?: string | null;
@@ -81,6 +82,17 @@ export class SubmitResource {
     const who = await contributor(this.directory, userId);
     if (!(await this.courses.exists(input.courseId))) {
       throw new InvalidResourceError('El curso no existe');
+    }
+    if (
+      input.curriculumId != null &&
+      !(await this.courses.curriculumContainsPublishedCourse(
+        input.curriculumId,
+        input.courseId,
+      ))
+    ) {
+      throw new InvalidResourceError(
+        'La malla debe estar publicada y contener este curso',
+      );
     }
 
     const id = this.ids.next();

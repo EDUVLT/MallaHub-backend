@@ -7,6 +7,7 @@ import {
   OfficialRequiresSourceError,
 } from '../errors/academic.errors.js';
 import { Slug } from './slug.js';
+import { Course } from './course.js';
 import { optionalText, optionalUrl, requiredText } from './text.js';
 
 export const CURRICULUM_ORIGINS = ['official', 'community'] as const;
@@ -48,6 +49,7 @@ export const MAX_MIN_CREDITS = 400;
 /** Aparición de un curso (o de un espacio de electivo) en la malla. */
 export interface CurriculumEntry {
   readonly id: string;
+  readonly code: string | null;
   /** null en un espacio de electivo sin curso fijo ("Electivo 1"). */
   readonly courseId: string | null;
   /** Nombre a mostrar: el del curso o el del espacio de electivo. */
@@ -80,6 +82,7 @@ interface CurriculumProps {
 
 export interface NewEntry {
   id: string;
+  code?: string | null;
   course: { id: string; name: string } | null;
   label?: string | null;
   kind: EntryKind;
@@ -441,6 +444,8 @@ export class Curriculum extends Entity<CurriculumProps> {
   // ── Cursos de la malla ─────────────────────────────────────────────
 
   addEntry(input: NewEntry): CurriculumEntry {
+    const code = Course.normalizeCode(input.code);
+    this.assertUniqueCode(code);
     const label = optionalText(input.label, 'Nombre del espacio', 80);
     if (!input.course && !label) {
       throw new InvalidAcademicDataError(
@@ -462,6 +467,7 @@ export class Curriculum extends Entity<CurriculumProps> {
     const term = Curriculum.checkTerm(input.term);
     const entry: CurriculumEntry = {
       id: input.id,
+      code,
       courseId: input.course?.id ?? null,
       displayName: input.course?.name ?? (label as string),
       label: input.course ? null : label,
@@ -480,6 +486,7 @@ export class Curriculum extends Entity<CurriculumProps> {
   updateEntry(
     entryId: string,
     patch: {
+      code?: string | null;
       term?: number;
       credits?: number | null;
       minCredits?: number | null;
@@ -487,6 +494,11 @@ export class Curriculum extends Entity<CurriculumProps> {
     },
   ): void {
     const current = this.entry(entryId);
+    const code =
+      patch.code === undefined
+        ? current.code
+        : Course.normalizeCode(patch.code);
+    this.assertUniqueCode(code, entryId);
     const term =
       patch.term === undefined
         ? current.term
@@ -518,6 +530,7 @@ export class Curriculum extends Entity<CurriculumProps> {
 
     this.replaceEntry({
       ...current,
+      code,
       term,
       kind,
       credits:
@@ -582,6 +595,19 @@ export class Curriculum extends Entity<CurriculumProps> {
     this.props.entries = this.props.entries.map((e) =>
       e.id === next.id ? next : e,
     );
+  }
+
+  private assertUniqueCode(code: string | null, exceptId?: string): void {
+    if (
+      code &&
+      this.props.entries.some(
+        (entry) => entry.id !== exceptId && entry.code === code,
+      )
+    ) {
+      throw new InvalidAcademicDataError(
+        `El código ${code} ya existe en esta malla`,
+      );
+    }
   }
 
   private static checkTerm(term: number): number {

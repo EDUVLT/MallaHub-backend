@@ -3,6 +3,8 @@ model Resource {
   id                 String    @id
   courseId           String
   course             Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  curriculumId       String?
+  curriculum         Curriculum? @relation(fields: [curriculumId], references: [id], onDelete: SetNull)
   /// Si la cuenta se elimina, el recurso queda sin autor registrado.
   uploaderId         String?
   uploader           User?     @relation("uploadedResources", fields: [uploaderId], references: [id], onDelete: SetNull)
@@ -37,6 +39,7 @@ model Resource {
   votes              ResourceVote[]
 
   @@index([courseId, status, createdAt])
+  @@index([curriculumId])
   @@index([uploaderId])
   @@index([status, createdAt])
   @@map("resource")

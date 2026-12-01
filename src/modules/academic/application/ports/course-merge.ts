@@ -8,6 +8,7 @@ export interface CourseMergePreview {
   duplicateConcentrations: number;
   proposals: number;
   resources: number;
+  resourcesWithoutCurriculum: number;
   resourceVotes: number;
   threads: number;
   replies: number;

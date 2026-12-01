@@ -80,6 +80,7 @@ export class EditCurriculum {
 
     const entry = curriculum.addEntry({
       id: this.ids.next(),
+      code: input.courseCode ?? course?.code,
       course: course ? { id: course.id, name: course.name } : null,
       label: input.label,
       kind: input.kind,
@@ -95,6 +96,7 @@ export class EditCurriculum {
     curriculumId: string,
     entryId: string,
     patch: {
+      code?: string | null;
       term?: number;
       credits?: number | null;
       minCredits?: number | null;
